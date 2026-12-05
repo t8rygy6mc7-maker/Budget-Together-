@@ -360,7 +360,7 @@ struct BudgetRow: View {
     }
 
     private var icon: some View {
-        IconTile(symbol: bucket.symbol, color: bucket.color, fill: bucket.tint)
+        CategoryTile(bucket: bucket)
     }
 
     private var name: some View {

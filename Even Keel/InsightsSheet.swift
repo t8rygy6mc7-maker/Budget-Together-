@@ -42,8 +42,7 @@ struct InsightsSheet: View {
                      footer: "The app can see what repeats, not whether you still use it — that part's your call.") {
                 ForEach(found) { item in
                     let bucket = Bucket.named(item.bucket)
-                    RowLabel(symbol: bucket.symbol, color: bucket.color, fill: bucket.tint,
-                             title: Text(item.place),
+                    RowLabel(bucket: bucket, title: Text(item.place),
                              subtitle: Text(subtitle(for: item)),
                              subtitleColor: item.looksLapsed ? Palette.overText : Palette.sub) {
                         Text(Fmt.money(item.typicalAmount)).mono(13)

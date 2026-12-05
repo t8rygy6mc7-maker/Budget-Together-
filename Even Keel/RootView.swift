@@ -466,7 +466,7 @@ struct EntryRow: View {
     }
 
     private func icon(_ bucket: Bucket) -> some View {
-        IconTile(symbol: bucket.symbol, color: bucket.color, fill: bucket.tint)
+        CategoryTile(bucket: bucket)
     }
 
     /// The place, then its category and whatever's worth flagging about it.

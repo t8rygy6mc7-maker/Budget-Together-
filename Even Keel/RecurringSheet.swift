@@ -41,8 +41,8 @@ struct RecurringSheet: View {
 
     private func row(_ item: Recurring) -> some View {
         let bucket = Bucket.named(item.bucket)
-        return RowLabel(symbol: bucket.symbol, color: bucket.color, fill: bucket.tint,
-                        title: Text(item.place), subtitle: Text(item.scheduleLabel)) {
+        return RowLabel(bucket: bucket, title: Text(item.place),
+                        subtitle: Text(item.scheduleLabel)) {
             VStack(alignment: .trailing, spacing: 2) {
                 Text(item.kind.sign + Fmt.money(item.amount))
                     .mono(13).foregroundStyle(item.kind.color)
@@ -162,8 +162,7 @@ struct RecurringForm: View {
                             let isSelected = bucket == candidate.id
                             Button { bucket = candidate.id } label: {
                                 VStack(spacing: 5) {
-                                    IconTile(symbol: candidate.symbol, color: candidate.color,
-                                             fill: candidate.color.opacity(0.18))
+                                    CategoryTile(bucket: candidate)
                                     Text(candidate.short).appFont(10.5, weight: .medium)
                                 }
                                 .frame(maxWidth: .infinity).padding(Space.xs)

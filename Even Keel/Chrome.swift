@@ -454,12 +454,18 @@ struct RowLabel<Trailing: View>: View {
     let title: Text
     var subtitle: Text?
     var subtitleColor: Color = Palette.sub
+    /// Set for a category's row, so it wears the category's artwork.
+    var bucket: Bucket?
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
         GroupedRow(separatorInset: Space.md + 32 + Space.sm) {
             HStack(spacing: Space.sm) {
-                IconTile(symbol: symbol, color: color, fill: fill)
+                if let bucket {
+                    CategoryTile(bucket: bucket)
+                } else {
+                    IconTile(symbol: symbol, color: color, fill: fill)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     title
                         .appFont(14, weight: .medium)
@@ -478,6 +484,16 @@ struct RowLabel<Trailing: View>: View {
             }
             .foregroundStyle(Palette.text)
         }
+    }
+}
+
+extension RowLabel {
+    /// A category's row: its artwork, or the symbol and colour picked for it.
+    init(bucket: Bucket, title: Text, subtitle: Text? = nil, subtitleColor: Color = Palette.sub,
+         @ViewBuilder trailing: () -> Trailing) {
+        self.init(symbol: bucket.symbol, color: bucket.color, fill: bucket.tint, title: title,
+                  subtitle: subtitle, subtitleColor: subtitleColor, bucket: bucket,
+                  trailing: trailing)
     }
 }
 

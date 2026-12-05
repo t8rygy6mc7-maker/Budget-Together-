@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showPeople = false
     @State private var showAsk = false
     /// Ties the People sheet to the button it opens from, so it grows out of the
@@ -65,6 +66,13 @@ struct HomeView: View {
     /// Whether Home is showing the fun money rather than the whole plan.
     private var showsFunMoney: Bool { model.isSimplified && model.hasPlan }
 
+    private static let summaryInk = Color(hex: "FFF5DB")
+    private static let summaryDetail = Color(hex: "D3E8D9")
+    private static let summaryMint = Color(hex: "A7E2BB")
+    private static let summaryGold = Color(hex: "FFD698")
+    private static let summaryCard = LinearGradient(colors: [Color(hex: "143C34"), Color(hex: "0E2A2A")],
+                                                    startPoint: .topLeading, endPoint: .bottomTrailing)
+
     /// How the month is going, in a sentence, above everything else.
     ///
     /// The screen used to open with a large number and a red percentage badge —
@@ -93,23 +101,39 @@ struct HomeView: View {
             name: model.me?.name
         )
         let leftForWeek = fun ? model.funLeft : model.left
-        return VStack(alignment: .leading, spacing: Space.xxs) {
-            Text(summary.headline)
-                .appFont(19, weight: .semibold)
-                .foregroundStyle(Palette.text)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(summary.detail)
-                .appFont(13)
-                .foregroundStyle(summary.needsAttention ? Palette.overText : Palette.sub)
-                .fixedSize(horizontal: false, vertical: true)
+        return VStack(alignment: .leading, spacing: Space.sm) {
+            HStack(alignment: .center, spacing: Space.xs) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(summary.headline)
+                        .appFont(26, weight: .semibold, design: .serif)
+                        .foregroundStyle(Self.summaryInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(summary.detail)
+                        .appFont(13)
+                        .foregroundStyle(summary.needsAttention ? Self.summaryGold : Self.summaryDetail)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                if !typeSize.prefersStackedLayout, !model.isSelectedMonthUnusual,
+                   !summary.needsAttention || leftForWeek > 0 {
+                    Image("MonthBoat")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 86, height: 86)
+                        .accessibilityHidden(true)
+                }
+            }
 
             if model.hasPlan, leftForWeek > 0, model.weeklyFramingIsUseful {
                 weeklyLine(allowance: fun ? model.funWeeklyAllowance : model.weeklyAllowance,
                            spent: model.spentThisWeek(discretionaryOnly: fun))
-                    .padding(.top, Space.xxs)
             }
         }
+        .padding(Space.md)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Self.summaryCard,
+                    in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 
@@ -126,7 +150,7 @@ struct HomeView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .foregroundStyle(Palette.teal)
+        .foregroundStyle(Self.summaryMint)
     }
 
     /// What was spent this month but deliberately set aside from the plan.
@@ -598,9 +622,10 @@ struct SpendBreakdown: View {
 
                 VStack(spacing: Space.sm) {
                     ForEach(items.prefix(Self.visibleRows)) { item in
-                        row(label: item.bucket.label, symbol: item.bucket.symbol,
-                            color: item.bucket.color, tint: item.bucket.tint,
-                            amount: item.total, share: item.total / spent * 100)
+                        row(label: item.bucket.label, color: item.bucket.color,
+                            amount: item.total, share: item.total / spent * 100) {
+                            CategoryTile(bucket: item.bucket)
+                        }
                     }
                     // Four rows above a total they don't add up to is worse
                     // than a longer list, so the tail gets a line rather than
@@ -609,8 +634,9 @@ struct SpendBreakdown: View {
                         let tail = rest.reduce(0) { $0 + $1.total }
                         row(label: Fmt.count(rest.count, "more category",
                                              plural: "more categories"),
-                            symbol: "ellipsis", color: Palette.sub, tint: Palette.chip,
-                            amount: tail, share: tail / spent * 100)
+                            color: Palette.sub, amount: tail, share: tail / spent * 100) {
+                            IconTile(symbol: "ellipsis", color: Palette.sub, fill: Palette.chip)
+                        }
                     }
                 }
                 .padding(.top, Space.md)
@@ -622,15 +648,15 @@ struct SpendBreakdown: View {
 
     /// One category: colour, name, amount, share, and a bar for the eye to
     /// compare without reading any of it.
-    private func row(label: String, symbol: String, color: Color, tint: Color,
-                     amount: Double, share: Double) -> some View {
+    private func row<Icon: View>(label: String, color: Color, amount: Double, share: Double,
+                                 @ViewBuilder icon: () -> Icon) -> some View {
         Button {
             Haptics.selected()
             model.reveal(.stats)
         } label: {
             VStack(alignment: .leading, spacing: Space.xs) {
                 AdaptiveRow {
-                    IconTile(symbol: symbol, color: color, fill: tint)
+                    icon()
                     Text(label).appFont(13, weight: .medium).lineLimit(1)
                 } figures: {
                     Text(Fmt.money(amount)).mono(13)

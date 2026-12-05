@@ -17,6 +17,14 @@ struct GoalsSheet: View {
     @State private var editing: Goal?
     @State private var isAdding = false
     @State private var toppingUp: Goal?
+    @State private var pendingTopUp: Goal?
+    @State private var lastTopUp: GoalTopUp?
+
+    private struct GoalTopUp {
+        let goalID: String
+        let reachedTarget: Bool
+        let eventID = UUID()
+    }
 
     var body: some View {
         Page(title: "Saving for", subtitle: Fmt.count(model.goals.count, "goal"), displayMode: .inline) {
@@ -47,7 +55,18 @@ struct GoalsSheet: View {
         .toolbar { AddItem(label: "Add a goal") { isAdding = true } }
         .sheet(item: $editing) { goal in GoalForm(goal: goal).environmentObject(model) }
         .sheet(isPresented: $isAdding) { GoalForm(goal: nil).environmentObject(model) }
-        .sheet(item: $toppingUp) { goal in TopUpSheet(goal: goal).environmentObject(model) }
+        .sheet(item: $toppingUp, onDismiss: showTopUpFeedback) { goal in
+            TopUpSheet(goal: goal) { previousGoal in pendingTopUp = previousGoal }
+                .environmentObject(model)
+        }
+    }
+
+    private func showTopUpFeedback() {
+        guard let pendingTopUp else { return }
+        self.pendingTopUp = nil
+        guard let updated = model.goals.first(where: { $0.id == pendingTopUp.id }) else { return }
+        lastTopUp = GoalTopUp(goalID: updated.id,
+                             reachedTarget: updated.isComplete && !pendingTopUp.isComplete)
     }
 
     private var totalCard: some View {
@@ -91,10 +110,14 @@ struct GoalsSheet: View {
     private func row(_ goal: Goal) -> some View {
         let today = Date()
         let behind = goal.isBehind(on: today) || goal.isOverdue(on: today)
+        let topUp = lastTopUp?.goalID == goal.id ? lastTopUp : nil
+        let previous = pendingTopUp?.id == goal.id ? pendingTopUp : nil
+        let displayedFraction = previous?.fraction ?? goal.fraction
         return VStack(spacing: Space.xs) {
             HStack(spacing: Space.sm) {
-                IconTile(symbol: goal.isComplete ? "checkmark.seal.fill" : "target",
-                         color: goal.isComplete ? Palette.green : Palette.teal)
+                MoneyStamp(kind: goal.isComplete ? .completedGoal : .savings,
+                           size: 36, plays: topUp != nil, celebrates: topUp?.reachedTarget == true)
+                    .id(topUp?.eventID)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(goal.name).appFont(14, weight: .medium).lineLimit(1)
@@ -114,9 +137,8 @@ struct GoalsSheet: View {
                 }
             }
 
-            ProgressBar(pct: goal.fraction * 100,
-                        fill: goal.isComplete ? Palette.green : Palette.teal,
-                        height: 7)
+            ProgressBar(pct: displayedFraction * 100, fill: Palette.tealGradient, height: 7)
+                .appAnimation(.easeOut(duration: 0.35), value: displayedFraction)
 
             HStack(spacing: 4) {
                 if goal.isComplete {
@@ -158,6 +180,7 @@ struct TopUpSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     let goal: Goal
+    let onTopUp: (Goal) -> Void
 
     @State private var amount = ""
     @FocusState private var focused: Bool
@@ -210,14 +233,22 @@ struct TopUpSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .toolbar {
-                ConfirmItem(title: "Add", isEnabled: parsed != nil) {
-                    guard let parsed else { return }
-                    model.addToGoal(goal.id, amount: parsed)
-                    dismiss()
-                }
+                ConfirmItem(title: "Add", isEnabled: parsed != nil, action: saveTopUp)
             }
         }
         .onAppear { focused = true }
+    }
+
+    private func saveTopUp() {
+        guard let parsed else { return }
+        let previous = model.goals.first(where: { $0.id == goal.id })
+        model.addToGoal(goal.id, amount: parsed)
+        if let previous,
+           let updated = model.goals.first(where: { $0.id == goal.id }),
+           updated.saved > previous.saved {
+            onTopUp(previous)
+        }
+        dismiss()
     }
 }
 

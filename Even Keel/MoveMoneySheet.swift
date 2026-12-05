@@ -103,9 +103,7 @@ struct MoveMoneySheet: View {
                     Haptics.selected()
                     source = donor.bucket.id
                 } label: {
-                    RowLabel(symbol: donor.bucket.symbol, color: donor.bucket.color,
-                             fill: donor.bucket.tint,
-                             title: Text(donor.bucket.label),
+                    RowLabel(bucket: donor.bucket, title: Text(donor.bucket.label),
                              subtitle: Text("\(Fmt.money(donor.available)) unspent"),
                              subtitleColor: isEnough ? Palette.sub : Palette.over) {
                         if isSelected {

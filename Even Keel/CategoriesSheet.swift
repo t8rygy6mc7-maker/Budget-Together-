@@ -110,7 +110,7 @@ struct CategoriesSheet: View {
 
     private func row(_ bucket: Bucket) -> some View {
         HStack(spacing: 12) {
-            IconTile(symbol: bucket.symbol, color: bucket.color, fill: bucket.tint)
+            CategoryTile(bucket: bucket)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(bucket.label)

@@ -371,12 +371,8 @@ struct AddSheet: View {
     private func receipt(_ saved: Receipt) -> some View {
         VStack(spacing: 12) {
             VStack(spacing: 9) {
-                Image(systemName: "checkmark")
-                    .appFont(19, weight: .bold)
-                    .foregroundStyle(Palette.tealInk)
-                    .frame(width: 44, height: 44)
-                    .background(Palette.tealGradient, in: Circle())
-                    .padding(.bottom, 2)
+                MoneyStamp(kind: .receipt, size: 52, plays: true)
+                    .padding(.vertical, 4)
 
                 Text(saved.kind.sign + Fmt.money2(saved.amount))
                     .mono(29)
@@ -787,12 +783,7 @@ struct AddSheet: View {
             pickedCategory = true
         } label: {
             VStack(spacing: 5) {
-                Image(systemName: candidate.symbol)
-                    .appFont(15, weight: .semibold)
-                    .foregroundStyle(candidate.color)
-                    .frame(width: 30, height: 30)
-                    .background(candidate.color.opacity(0.18),
-                                in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                CategoryTile(bucket: candidate)
                 Text(candidate.short).appFont(10.5, weight: .semibold)
             }
             .frame(maxWidth: .infinity).padding(9)
