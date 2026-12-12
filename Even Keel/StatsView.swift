@@ -189,6 +189,9 @@ struct MoodCard: View {
 /// instead of in isolation. The selected month is the last bar.
 struct TrendChart: View {
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// The key's swatch height, grown with the label beside it. Fixed at 12pt,
+    /// it shrank to a speck next to "Income" at the accessibility sizes.
+    @ScaledMetric(relativeTo: .caption) private var swatch: CGFloat = 12
     let points: [MonthPoint]
 
     private static let height: CGFloat = 96
@@ -269,13 +272,13 @@ struct TrendChart: View {
                 switch series {
                 case .spent:
                     Capsule().fill(Palette.teal.opacity(0.9))
-                        .frame(width: 6, height: 12)
+                        .frame(width: swatch * 0.5, height: swatch)
                 case .income:
                     Capsule().strokeBorder(Palette.green.opacity(0.75), lineWidth: 1.5)
-                        .frame(width: 10, height: 12)
+                        .frame(width: swatch * 0.83, height: swatch)
                 }
             }
-            .frame(width: 10)
+            .frame(width: swatch * 0.83)
             .accessibilityHidden(true)
             Text(label).appFont(11).foregroundStyle(Palette.sub)
         }

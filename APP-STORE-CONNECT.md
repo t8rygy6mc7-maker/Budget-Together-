@@ -137,14 +137,28 @@ dark), plus a contrast calculation on every palette color.
 | Sufficient Contrast | **Yes** | Every text color is 4.5:1 or better on screens, cards and sheets in both modes. A few light-mode colors (teal, green, Joy, Boredom, Regret, muted) dip to 4.2-4.4 on the small grey chips and fields. Worth nudging darker, not a blocker. |
 | Larger Text | **Yes, once build 8 is in** | Fixed 2026-12-12 and re-checked at the largest size: Home rows fit and names wrap, the month badge wraps, Budget's "Planned total" and category names wrap, and "Move money here" sits under the over-limit line. Build 7 still has the old layout. |
 | Differentiate Without Color Alone | **Yes, once build 8 is in** | Fixed 2026-12-12: the Stats key now draws a filled bar for Spent and an outline for Income, matching the chart. Category and who-spent bars were already fine (the list gives the numbers in text). |
-| VoiceOver | **Not tested yet** | About 50 spoken labels are in place. Needs a full run-through of every common task. |
+| VoiceOver | **Yes** | Tested by you on the iPhone, 2026-12-12. |
 | Voice Control | **Not tested yet** | Swipe actions need a spoken alternative. |
 | Captions | **No** | No video or audio content. |
 | Audio Descriptions | **No** | No video content. |
 
-**Publish now (iPhone):** Dark Interface, Reduced Motion, Sufficient Contrast.
+**Publish now (iPhone):** Dark Interface, Reduced Motion, Sufficient Contrast, VoiceOver.
 **Add when the 1.0 submission uses build 8 or later:** Larger Text and
 Differentiate Without Color Alone. The fixes are in the code but not in build 7.
-**iPad:** leave unanswered until the iPad layout has been checked.
+**iPad:** tested on the iPad Pro 13" simulator, 2026-12-12 (build 8 code). The
+layout uses two columns, a top tab bar and Add as a side panel, and drops to one
+column at the largest text sizes with nothing cut off. Same palette and motion
+code as iPhone. The chart-key swatches were fixed to grow with the text.
+
+| Feature (iPad) | Answer |
+|---|---|
+| Dark Interface | **Yes** |
+| Reduced Motion | **Yes** |
+| Sufficient Contrast | **Yes** |
+| Larger Text | **Yes, once build 8 is in** |
+| Differentiate Without Color Alone | **Yes, once build 8 is in** |
+| VoiceOver | **Yes** if you've checked it on an iPad; same screens and labels as iPhone |
+| Voice Control | Not tested yet |
+| Captions / Audio Descriptions | **No** (no video or audio) |
 
 ## 5. Version 1.0 page  (to do: screenshots, description, keywords, support URL, copyright, review notes)
