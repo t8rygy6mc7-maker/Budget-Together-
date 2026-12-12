@@ -33,37 +33,32 @@ enum CloudStatus: Equatable {
 
     var title: String {
         switch self {
-        case .checking:   "Checking iCloud…"
-        case .off:        "Syncing is off"
-        case .on:         "Syncing with iCloud"
-        case .noAccount:  "Not signed in to iCloud"
-        case .restricted: "iCloud isn't available on this device"
-        case .unreachable:"Can't reach iCloud"
-        case .failed:     "Syncing isn't running"
+        case .checking:   String(localized: "Checking iCloud…")
+        case .off:        String(localized: "Syncing is off")
+        case .on:         String(localized: "Syncing with iCloud")
+        case .noAccount:  String(localized: "Not signed in to iCloud")
+        case .restricted: String(localized: "iCloud isn't available on this device")
+        case .unreachable:String(localized: "Can't reach iCloud")
+        case .failed:     String(localized: "Syncing isn't running")
         }
     }
 
     var detail: String {
         switch self {
         case .checking:
-            "Asking iCloud whether it can take this budget."
+            String(localized: "Asking iCloud whether it can take this budget.")
         case .off:
-            "Everything stays on this phone. Nothing is sent anywhere."
+            String(localized: "Everything stays on this phone. Nothing is sent anywhere.")
         case .on:
-            "Your budget is mirrored to your iCloud account, so it survives this "
-          + "phone and reaches your other devices."
+            String(localized: "Your budget is mirrored to your iCloud account, so it survives this phone and reaches your other devices.")
         case .noAccount:
-            "Everything still works and stays on this phone — but none of it is "
-          + "backed up, and it won't reach any other device. Sign in to iCloud in "
-          + "Settings to turn syncing on."
+            String(localized: "Everything still works and stays on this phone, but none of it is backed up, and it won't reach any other device. Sign in to iCloud in Settings to turn syncing on.")
         case .restricted:
-            "Something on this device blocks apps from using iCloud. Your budget "
-          + "is being kept locally instead."
+            String(localized: "Something on this device blocks apps from using iCloud. Your budget is being kept locally instead.")
         case .unreachable:
-            "No answer from iCloud, usually because the phone is offline. Your "
-          + "budget is safe on this device and will catch up later."
+            String(localized: "No answer from iCloud, usually because the phone is offline. Your budget is safe on this device and will catch up later.")
         case let .failed(why):
-            "Your budget is being kept on this phone instead. \(why)"
+            String(localized: "Your budget is being kept on this phone instead. \(why)")
         }
     }
 

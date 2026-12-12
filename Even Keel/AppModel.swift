@@ -173,7 +173,7 @@ final class AppModel: ObservableObject {
                          monthlyTotal: Double? = nil) {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         let owner = ownerName.trimmingCharacters(in: .whitespaces)
-        store.createHousehold(name: trimmed.isEmpty ? "Together" : trimmed,
+        store.createHousehold(name: trimmed.isEmpty ? String(localized: "Together", comment: "Default budget name") : trimmed,
                               ownerName: owner.isEmpty ? "You" : owner,
                               defaultCaps: monthlyTotal.map(Self.caps(forMonthlyTotal:)) ?? [:])
         reload()
@@ -182,7 +182,7 @@ final class AppModel: ObservableObject {
     /// Fills the app with a worked example so it can be looked at before any
     /// decision is made about it. Nothing here survives "Start my own".
     func startLookingAround() {
-        store.createHousehold(name: "Sample budget", ownerName: "You",
+        store.createHousehold(name: String(localized: "Sample budget"), ownerName: "You",
                               defaultCaps: Self.defaultCaps, isSample: true)
         var seatIDs = store.loadSnapshot().members.map(\.id)
         for (index, name) in ["Sam", "Alex"].enumerated() {
@@ -302,8 +302,8 @@ final class AppModel: ObservableObject {
         guard let member = membersByID[id] else { return }
         let theirs = allEntries.filter { $0.memberID == id }
         offerUndo(.deletedMember(member, entries: theirs, wasMe: me?.id == id),
-                  message: "Removed \(member.name)"
-                         + (theirs.isEmpty ? "." : " and \(Fmt.count(theirs.count, "entry", plural: "entries"))."))
+                  message: theirs.isEmpty ? "Removed \(member.name)."
+                                          : "Removed \(member.name) and \(theirs.count) entries.")
         store.deleteMember(id: id)
         reload()
     }
@@ -430,9 +430,7 @@ final class AppModel: ObservableObject {
     /// Takes an invite the user has just opened, and opens the budget behind it.
     func accept(_ metadata: CKShare.Metadata) async {
         guard store.isCloudSyncActive else {
-            joining = .failed("This phone isn't syncing with iCloud, so it can't "
-                            + "join a shared budget. Sign in to iCloud in Settings "
-                            + "and open the invite again.")
+            joining = .failed(String(localized: "This phone isn't syncing with iCloud, so it can't join a shared budget. Sign in to iCloud in Settings and open the invite again."))
             return
         }
         joining = .joining
@@ -440,8 +438,7 @@ final class AppModel: ObservableObject {
             guard let id = try await store.acceptShare(metadata) else {
                 // Accepted, but the rows haven't mirrored down yet. Not an
                 // error — saying so is better than a spinner that never ends.
-                joining = .failed("You've joined, but the budget hasn't arrived "
-                                + "on this phone yet. It'll appear shortly.")
+                joining = .failed(String(localized: "You've joined, but the budget hasn't arrived on this phone yet. It'll appear shortly."))
                 reload()
                 return
             }
@@ -1048,9 +1045,9 @@ final class AppModel: ObservableObject {
     /// whole time, so a miss means tapping whatever was underneath.
     private static let undoWindow: Duration = .seconds(12)
 
-    private func offerUndo(_ change: UndoableChange, message: String) {
+    private func offerUndo(_ change: UndoableChange, message: LocalizedStringResource) {
         pendingUndo = change
-        undoPrompt = UndoPrompt(message: message)
+        undoPrompt = UndoPrompt(message: String(localized: message))
         undoExpiry?.cancel()
         undoExpiry = Task { [weak self] in
             try? await Task.sleep(for: Self.undoWindow)
@@ -1146,7 +1143,7 @@ final class AppModel: ObservableObject {
 
     func exportCSV() -> ExportFile? {
         let csv = DataExport.csv(entries: store.loadSnapshot().entries) { [weak self] id in
-            self?.member(id).name ?? "Someone"
+            self?.member(id).name ?? String(localized: "Someone")
         }
         guard let data = csv.data(using: .utf8) else { return nil }
         let name = DataExport.filename(budget: store.householdName, ext: "csv")
@@ -2033,7 +2030,7 @@ extension AppModel {
     /// design work. Never touches disk or CloudKit.
     static var preview: AppModel {
         let store = BudgetStore(inMemory: true)
-        store.createHousehold(name: "Together", ownerName: "You", defaultCaps: defaultCaps)
+        store.createHousehold(name: String(localized: "Together", comment: "Default budget name"), ownerName: "You", defaultCaps: defaultCaps)
         // The creator is member 0; the rest of the sample household follows.
         var ids = store.loadSnapshot().members.map(\.id)
         for (index, name) in ["Sam", "Alex"].enumerated() {
@@ -2053,13 +2050,13 @@ extension AppModel {
         // duplicated the moment the model loads.
         let thisMonth = Fmt.isoMonth(Date())
         let bills: [(String, Double, String, EntryKind, Int, Int)] = [
-            ("Rent",    1200,  "housing", .expense, 1, 1),
+            (String(localized: "Rent", comment: "Sample data"),    1200,  "housing", .expense, 1, 1),
             ("Netflix", 15.99, "subs",    .expense, 2, 1),
-            ("Payroll", 2400,  "salary",  .income,  1, 0),
+            (String(localized: "Payroll", comment: "Sample data"), 2400,  "salary",  .income,  1, 0),
         ]
         for (place, amount, bucket, kind, day, seat) in bills {
             store.saveRecurring(Recurring(
-                id: "demo-rec-\(place)", place: place, amount: amount, bucket: bucket,
+                id: "demo-rec-\(bucket)", place: place, amount: amount, bucket: bucket,
                 memberID: ids[seat % max(ids.count, 1)], kind: kind,
                 dayOfMonth: day, isActive: true, lastPostedMonth: thisMonth
             ))
@@ -2072,21 +2069,21 @@ extension AppModel {
         store.saveChallenge(Challenge(id: "demo-ch-1", title: "Quiet Week Out",
                                       kind: .categoryCap, bucket: "fun", target: 250,
                                       startDate: from(-3), endDate: from(3), createdAt: Date()))
-        store.saveChallenge(Challenge(id: "demo-ch-2", title: "No-Spend Weekend",
+        store.saveChallenge(Challenge(id: "demo-ch-2", title: "No Spend Weekend",
                                       kind: .noSpend, bucket: nil, target: 0,
                                       startDate: from(-9), endDate: from(-8), createdAt: Date()))
 
-        store.saveLoan(Loan(id: "demo-loan-1", name: "Student loan", balance: 18400,
+        store.saveLoan(Loan(id: "demo-loan-1", name: String(localized: "Student loan", comment: "Sample data"), balance: 18400,
                             rate: 6.5, monthlyPayment: 260, createdAt: Date()))
-        store.saveLoan(Loan(id: "demo-loan-2", name: "Credit card", balance: 1250,
+        store.saveLoan(Loan(id: "demo-loan-2", name: String(localized: "Credit card", comment: "Sample data"), balance: 1250,
                             rate: 21.9, monthlyPayment: 90, createdAt: Date()))
 
         // One open-ended, one on a deadline it isn't quite keeping up with, so
         // the pace line has something to say in both of its shapes.
-        store.saveGoal(Goal(id: "demo-goal-1", name: "Emergency fund", target: 6000,
+        store.saveGoal(Goal(id: "demo-goal-1", name: String(localized: "Emergency fund", comment: "Sample data"), target: 6000,
                             saved: 2350, monthlyContribution: 300, deadline: "",
                             createdAt: Date()))
-        store.saveGoal(Goal(id: "demo-goal-2", name: "Japan trip", target: 4000,
+        store.saveGoal(Goal(id: "demo-goal-2", name: String(localized: "Japan trip", comment: "Sample data"), target: 4000,
                             saved: 900, monthlyContribution: 250,
                             deadline: Fmt.isoDay(calendar.date(byAdding: .month,
                                                                value: 9, to: Date()) ?? Date()),
@@ -2100,21 +2097,21 @@ extension AppModel {
     /// comparison something to render.
     static let demoEntries: [Entry] = {
         let sample: [(day: Int, place: String, bucket: String, amount: Double, seat: Int)] = [
-            (1,  "Rent",            "housing",   1200,  1),
+            (1,  String(localized: "Rent", comment: "Sample data"),            "housing",   1200,  1),
             (2,  "Netflix",         "subs",      15.99, 1),
             (2,  "Spotify",         "subs",      11.99, 0),
             (3,  "Trader Joe's",    "food",      92.4,  0),
             (4,  "Shell",           "transport", 48.2,  2),
             (5,  "Chipotle",        "food",      26,    1),
             (6,  "Target",          "shopping",  82.15, 0),
-            (8,  "Concert tickets", "fun",       140,   2),
-            (9,  "Pharmacy",        "personal",  34.5,  0),
-            (11, "Gym",             "personal",  45,    2),
-            (12, "Groceries",       "food",      76.3,  0),
+            (8,  String(localized: "Concert tickets", comment: "Sample data"), "fun",       140,   2),
+            (9,  String(localized: "Pharmacy", comment: "Sample data"),        "personal",  34.5,  0),
+            (11, String(localized: "Gym", comment: "Sample data"),             "personal",  45,    2),
+            (12, String(localized: "Groceries", comment: "Sample data"),       "food",      76.3,  0),
             (13, "Blue Bottle",     "food",      19,    0),
-            (14, "Dinner out",      "fun",       68,    1),
+            (14, String(localized: "Dinner out", comment: "Sample data"),      "fun",       68,    1),
             (15, "Amazon",          "shopping",  54.2,  1),
-            (16, "Parking",         "transport", 18,    2),
+            (16, String(localized: "Parking", comment: "Sample data"),         "transport", 18,    2),
         ]
 
         let now = Date()
@@ -2135,9 +2132,9 @@ extension AppModel {
         // A few notes, because the feature is invisible until someone has seen
         // one — and the "why" is the whole reason the field exists.
         let notes: [Int: String] = [
-            7:  "Birthday present for Alex — don't look 🙈",
-            8:  "Prescription refill",
-            12: "Anniversary. Worth every penny.",
+            7:  String(localized: "Birthday present for Alex, don't look 🙈", comment: "Sample data"),
+            8:  String(localized: "Prescription refill", comment: "Sample data"),
+            12: String(localized: "Anniversary. Worth every penny.", comment: "Sample data"),
         ]
         var entries = sample.enumerated().map { index, row in
             Entry(id: "demo-\(index)", date: day(row.day, of: now), place: row.place,
@@ -2147,10 +2144,10 @@ extension AppModel {
         }
         // Money in, so the income and net figures have something to show.
         let paydays: [(day: Int, place: String, bucket: String, amount: Double, seat: Int)] = [
-            (1,  "Payroll",       "salary",    2400, 0),
-            (1,  "Payroll",       "salary",    1950, 1),
-            (7,  "Index fund",    "dividends", 128,  0),
-            (12, "Birthday card", "gifts",     100,  2),
+            (1,  String(localized: "Payroll", comment: "Sample data"),       "salary",    2400, 0),
+            (1,  String(localized: "Payroll", comment: "Sample data"),       "salary",    1950, 1),
+            (7,  String(localized: "Index fund", comment: "Sample data"),    "dividends", 128,  0),
+            (12, String(localized: "Birthday card", comment: "Sample data"), "gifts",     100,  2),
         ]
         entries += paydays.enumerated().map { index, row in
             Entry(id: "demo-in-\(index)", date: day(row.day, of: now), place: row.place,
@@ -2159,10 +2156,10 @@ extension AppModel {
         }
         // Last month, slightly higher, so the home header shows a decrease.
         entries += [
-            Entry(id: "demo-prev-0", date: day(3, of: lastMonth), place: "Rent",
+            Entry(id: "demo-prev-0", date: day(3, of: lastMonth), place: String(localized: "Rent", comment: "Sample data"),
                   bucket: "housing", amount: 1200, memberID: "1",
                   createdAt: .distantPast),
-            Entry(id: "demo-prev-1", date: day(12, of: lastMonth), place: "Groceries",
+            Entry(id: "demo-prev-1", date: day(12, of: lastMonth), place: String(localized: "Groceries", comment: "Sample data"),
                   bucket: "food", amount: 480, memberID: "0",
                   createdAt: .distantPast),
         ]
@@ -2177,10 +2174,10 @@ extension AppModel {
             else { continue }
             entries += [
                 Entry(id: "demo-hist-\(row.back)-out", date: day(6, of: date),
-                      place: "Monthly costs", bucket: "housing", amount: row.spent,
+                      place: String(localized: "Monthly costs", comment: "Sample data"), bucket: "housing", amount: row.spent,
                       memberID: "0", createdAt: .distantPast),
                 Entry(id: "demo-hist-\(row.back)-in", date: day(1, of: date),
-                      place: "Payroll", bucket: "salary", amount: row.earned,
+                      place: String(localized: "Payroll", comment: "Sample data"), bucket: "salary", amount: row.earned,
                       memberID: "0", kind: .income, createdAt: .distantPast),
                 // Same charge, same amount, month after month — what the
                 // subscription detective is looking for.
@@ -2189,7 +2186,7 @@ extension AppModel {
                       memberID: "1", createdAt: .distantPast),
                 // And one that quietly stopped being used.
                 Entry(id: "demo-hist-\(row.back)-gym", date: day(4, of: date),
-                      place: "Gym membership", bucket: "personal", amount: 29,
+                      place: String(localized: "Gym membership", comment: "Sample data"), bucket: "personal", amount: 29,
                       memberID: "2", createdAt: .distantPast),
             ]
         }

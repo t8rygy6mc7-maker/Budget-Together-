@@ -107,7 +107,7 @@ struct BarAccessory: View {
         .sampleDataConfirmation(isPresented: $confirming)
     }
 
-    private func row(_ message: some View, action: String, hint: String?,
+    private func row(_ message: some View, action: LocalizedStringKey, hint: LocalizedStringKey?,
                      perform: @escaping () -> Void) -> some View {
         HStack(spacing: Space.xs) {
             message
@@ -118,7 +118,7 @@ struct BarAccessory: View {
             Button(action, action: perform)
                 .appFont(13, weight: .semibold)
                 .foregroundStyle(Palette.teal)
-                .accessibilityHint(hint ?? "")
+                .accessibilityHint(hint.map { Text($0) } ?? Text(verbatim: ""))
         }
         .padding(.horizontal, Space.md)
     }
@@ -193,8 +193,7 @@ private struct SampleDataConfirmation: ViewModifier {
             }
             Button("Keep looking", role: .cancel) {}
         } message: {
-            Text("The sample entries and people all go. Nothing of yours is affected — "
-               + "you haven't set anything up yet.")
+            Text("The sample entries and people all go. Nothing of yours is affected, since you haven't set anything up yet.")
         }
     }
 }

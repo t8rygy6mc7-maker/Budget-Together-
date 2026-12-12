@@ -142,8 +142,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                 components.hour = 9
 
                 let content = UNMutableNotificationContent()
-                content.title = "\(bill.place) is due soon"
-                content.body = "\(Fmt.money(bill.amount)) on day \(bill.dayOfMonth) of the month."
+                content.title = String(localized: "\(bill.place) is due soon")
+                content.body = String(localized: "\(Fmt.money(bill.amount)) on day \(bill.dayOfMonth) of the month.")
                 content.sound = .default
 
                 let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)

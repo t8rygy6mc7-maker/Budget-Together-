@@ -25,8 +25,8 @@ struct Page<Content: View>: View {
     /// Where a page sits, which decides what's behind it.
     enum Surface { case screen, sheet }
 
-    let title: String
-    var subtitle: String?
+    let title: LocalizedStringResource
+    var subtitle: LocalizedStringResource?
     var displayMode: NavigationBarItem.TitleDisplayMode = .large
     var surface = Surface.screen
     var maxWidth: CGFloat = 1040
@@ -55,7 +55,7 @@ struct Page<Content: View>: View {
         .contentMargins(.bottom, Space.lg, for: .scrollContent)
         .scrollDismissesKeyboard(.interactively)
         .background { if surface == .screen { Palette.screen.ignoresSafeArea() } }
-        .navigationTitle(title)
+        .navigationTitle(Text(title))
         .navigationBarTitleDisplayMode(displayMode)
         .barSubtitle(subtitle)
     }
@@ -67,9 +67,9 @@ struct Page<Content: View>: View {
 
 extension View {
     @ViewBuilder
-    fileprivate func barSubtitle(_ subtitle: String?) -> some View {
+    fileprivate func barSubtitle(_ subtitle: LocalizedStringResource?) -> some View {
         if #available(iOS 26, *), let subtitle {
-            navigationSubtitle(subtitle)
+            navigationSubtitle(Text(subtitle))
         } else {
             self
         }
@@ -77,7 +77,7 @@ extension View {
 
     /// The month under a tab's title, and the arrows that change it. `detail`
     /// joins the month on that line.
-    func monthControls(detail: String? = nil) -> some View {
+    func monthControls(detail: LocalizedStringResource? = nil) -> some View {
         modifier(MonthControls(detail: detail))
     }
 
@@ -119,8 +119,8 @@ private struct ListColumn: ViewModifier {
 /// `.toolbar { ConfirmItem(...) }` from inside `content`, where the keyboard can
 /// never cover it the way it used to cover a button at the bottom of the form.
 struct ModalPage<Content: View>: View {
-    let title: String
-    var subtitle: String?
+    let title: LocalizedStringResource
+    var subtitle: LocalizedStringResource?
     var detents: Set<PresentationDetent> = [.large]
     @ViewBuilder var content: Content
 
@@ -179,7 +179,7 @@ struct CloseButton: View {
 
 /// The bar's confirm action. A tinted check on iOS 26, "Save" before it.
 struct ConfirmItem: ToolbarContent {
-    var title = "Save"
+    var title: LocalizedStringResource = "Save"
     var isEnabled = true
     let action: () -> Void
 
@@ -189,11 +189,11 @@ struct ConfirmItem: ToolbarContent {
                 if #available(iOS 26, *) {
                     Button(role: .confirm, action: action)
                 } else {
-                    Button(title, action: action).fontWeight(.semibold)
+                    Button(action: action) { Text(title) }.fontWeight(.semibold)
                 }
             }
             .disabled(!isEnabled)
-            .accessibilityLabel(title)
+            .accessibilityLabel(Text(title))
         }
     }
 }
@@ -201,12 +201,14 @@ struct ConfirmItem: ToolbarContent {
 /// The bar's "add one of these" on a pushed screen, where it stays in reach
 /// however long the list gets. It used to be a full-width button under the list.
 struct AddItem: ToolbarContent {
-    let label: String
+    let label: LocalizedStringResource
     let action: () -> Void
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
-            Button(action: action) { Label(label, systemImage: "plus") }
+            Button(action: action) {
+                Label { Text(label) } icon: { Image(systemName: "plus") }
+            }
         }
     }
 }
@@ -215,7 +217,7 @@ struct AddItem: ToolbarContent {
 
 private struct MonthControls: ViewModifier {
     @EnvironmentObject private var model: AppModel
-    let detail: String?
+    let detail: LocalizedStringResource?
 
     func body(content: Content) -> some View {
         content
@@ -233,7 +235,7 @@ private struct MonthControls: ViewModifier {
                     arrows
                 }
             }
-            .modifier(MonthTitle(title: [model.monthTitle, detail].compactMap { $0 }
+            .modifier(MonthTitle(title: [model.monthTitle, detail.map { String(localized: $0) }].compactMap { $0 }
                 .joined(separator: " · ")))
             // Figures roll to their new values rather than being swapped. See
             // `mono`. Only ever a change of month: this is the one thing that
@@ -322,7 +324,7 @@ extension View {
 /// A full-width primary button, for a form's single action where the bar can't
 /// carry it: "Add a goal", "Don't count this month".
 struct PrimaryButton: View {
-    let title: String
+    let title: LocalizedStringResource
     var symbol: String?
     var isEnabled = true
     let action: () -> Void
@@ -344,7 +346,7 @@ struct PrimaryButton: View {
 
 /// A full-width quieter button, for the alternative beside a `PrimaryButton`.
 struct SecondaryButton: View {
-    let title: String
+    let title: LocalizedStringResource
     var color: Color = Palette.text
     let action: () -> Void
 
@@ -369,8 +371,8 @@ struct SecondaryButton: View {
 /// past the clip so it never shows, which saves every caller from working out
 /// which of its conditional rows happens to come last.
 struct RowGroup<Content: View>: View {
-    var title: String?
-    var footer: String?
+    var title: LocalizedStringResource?
+    var footer: LocalizedStringResource?
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -393,8 +395,8 @@ struct RowGroup<Content: View>: View {
 
 /// A section's heading. Title case, sitting at the row inset as `List` headers do.
 struct SectionTitle: View {
-    let text: String
-    init(_ text: String) { self.text = text }
+    let text: LocalizedStringResource
+    init(_ text: LocalizedStringResource) { self.text = text }
 
     var body: some View {
         Text(text)

@@ -37,7 +37,7 @@ struct ChallengesSheet: View {
         .onAppear { templates = Challenge.templates(from: Date()) }
     }
 
-    private func cards(_ challenges: [ChallengeProgress], title: String) -> some View {
+    private func cards(_ challenges: [ChallengeProgress], title: LocalizedStringResource) -> some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             SectionTitle(title)
             AdaptiveCards(spacing: Space.sm) {
@@ -60,7 +60,7 @@ struct ChallengesSheet: View {
 
     private func templateRow(_ template: Challenge) -> some View {
         RowLabel(symbol: template.kind == .noSpend ? "moon.zzz.fill" : "target",
-                 title: Text(template.title), subtitle: Text(window(template))) {
+                 title: Text(template.displayTitle), subtitle: Text(window(template))) {
             Text(isRunning(template) ? "Running" : "Start")
                 .appFont(12.5, weight: .semibold)
                 .foregroundStyle(isRunning(template) ? Palette.muted : Palette.teal)
@@ -68,9 +68,10 @@ struct ChallengesSheet: View {
     }
 
     private func window(_ challenge: Challenge) -> String {
-        let span = Fmt.count(challenge.length, "day")
-        guard challenge.kind == .categoryCap, let bucket = challenge.bucket else { return span }
-        return "\(span) · under \(Fmt.money(challenge.target)) on \(Bucket.named(bucket).short)"
+        guard challenge.kind == .categoryCap, let bucket = challenge.bucket else {
+            return String(localized: "\(challenge.length) days")
+        }
+        return String(localized: "\(challenge.length) days · under \(Fmt.money(challenge.target)) on \(Bucket.named(bucket).short)")
     }
 }
 
@@ -91,7 +92,7 @@ struct ChallengeCard: View {
             HStack(spacing: Space.sm) {
                 IconTile(symbol: symbol, color: tint)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(progress.challenge.title).appFont(14, weight: .medium)
+                    Text(progress.challenge.displayTitle).appFont(14, weight: .medium)
                     Text(progress.detail)
                         .appFont(11.5).foregroundStyle(Palette.sub)
                         .lineLimit(2)
@@ -128,7 +129,7 @@ struct ChallengeCard: View {
 
     private var daysLabel: String {
         let challenge = progress.challenge
-        guard !progress.hasEnded else { return "Ended \(challenge.endDate)" }
+        guard !progress.hasEnded else { return String(localized: "Ended \(Fmt.dayTitle(challenge.endDate))") }
         guard let end = Fmt.day(from: challenge.endDate) else { return "" }
         // Midnight to midnight. Counted from the time of day, anything after
         // midnight lost a day to rounding: a weekend challenge read "Last day"
@@ -136,7 +137,7 @@ struct ChallengeCard: View {
         let calendar = Calendar.current
         let left = calendar.dateComponents([.day], from: calendar.startOfDay(for: Date()),
                                            to: end).day ?? 0
-        return left <= 0 ? "Last day" : "\(Fmt.count(left + 1, "day")) to go"
+        return left <= 0 ? String(localized: "Last day") : String(localized: "\(left + 1) days to go")
     }
 }
 

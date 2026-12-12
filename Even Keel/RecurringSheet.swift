@@ -13,7 +13,7 @@ struct RecurringSheet: View {
 
     var body: some View {
         Page(title: "Repeating",
-             subtitle: Fmt.count(model.recurring.count, "item"), displayMode: .inline) {
+             subtitle: "\(model.recurring.count) items", displayMode: .inline) {
             VStack(alignment: .leading, spacing: Space.md) {
                 if model.recurring.isEmpty {
                     Text("Nothing repeating yet. Add rent, a subscription or a payday and it'll log itself each month.")

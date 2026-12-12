@@ -33,9 +33,7 @@ struct CategoriesSheet: View {
                 } header: {
                     Text(kind == .income ? "Income sources" : "Spending categories")
                 } footer: {
-                    Text("Drag to reorder — this is the order they appear in when "
-                       + "you log something. Renaming or recolouring one leaves "
-                       + "every entry already filed under it exactly where it is.")
+                    Text("Drag to reorder. This is the order they appear in when you log something. Renaming or recolouring one leaves every entry already filed under it exactly where it is.")
                 }
 
                 hiddenSection
@@ -54,7 +52,7 @@ struct CategoriesSheet: View {
             CategoryEditor(bucket: bucket).environmentObject(model)
         }
         .confirmationDialog(
-            pendingDeletion.map { "Delete \($0.label)?" } ?? "",
+            pendingDeletion.map { String(localized: "Delete \($0.label)?") } ?? "",
             isPresented: Binding(get: { pendingDeletion != nil },
                                  set: { if !$0 { pendingDeletion = nil } }),
             titleVisibility: .visible
@@ -88,8 +86,7 @@ struct CategoriesSheet: View {
             } header: {
                 Text("Hidden")
             } footer: {
-                Text("Not offered when logging, but everything filed under them "
-                   + "is untouched and still counts in past months.")
+                Text("Not offered when logging, but everything filed under them is untouched and still counts in past months.")
             }
         }
     }
@@ -166,11 +163,11 @@ struct CategoriesSheet: View {
         if bucket.kind == .expense { parts.append(bucket.cadence.label) }
         let entries = model.entryCount(inCategory: bucket.id)
         if entries > 0 {
-            parts.append(Fmt.count(entries, "entry", plural: "entries"))
+            parts.append(String(localized: "\(entries) entries"))
         } else if !bucket.isBuiltIn {
-            parts.append("Nothing filed here yet")
+            parts.append(String(localized: "Nothing filed here yet"))
         }
-        if bucket.isHidden { parts.append("Hidden") }
+        if bucket.isHidden { parts.append(String(localized: "Hidden")) }
         return parts.joined(separator: " · ")
     }
 }
@@ -208,7 +205,7 @@ struct CategoryEditor: View {
                 }
                 .padding(Space.md)
             }
-            .navigationTitle(isNew ? "New category" : bucket.label)
+            .navigationTitle(isNew ? String(localized: "New category") : bucket.label)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { CloseButton() }
@@ -238,7 +235,7 @@ struct CategoryEditor: View {
                 .background(chosen.color.opacity(0.16),
                             in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
-                Text(label.isEmpty ? "Your category" : label)
+                Text(label.isEmpty ? String(localized: "Your category") : label)
                     .appFont(15, weight: .semibold)
                     .foregroundStyle(label.isEmpty ? Palette.muted : Palette.text)
                 ProgressBar(pct: 62, fill: chosen.color, height: 7)
@@ -299,8 +296,7 @@ struct CategoryEditor: View {
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
-            Text("Every one of these is checked for readability in both light and "
-               + "dark, which is why it's a set rather than a free choice.")
+            Text("Every one of these is checked for readability in both light and dark, which is why it's a set rather than a free choice.")
                 .appFont(11)
                 .foregroundStyle(Palette.muted)
                 .fixedSize(horizontal: false, vertical: true)

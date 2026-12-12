@@ -67,8 +67,7 @@ struct LogView: View {
         .listSectionSpacing(Space.md)
         .listColumn()
         .navigationTitle("Daily log")
-        .monthControls(detail: isSearching ? nil : Fmt.count(model.month.entries.count, "entry",
-                                                             plural: "entries"))
+        .monthControls(detail: isSearching ? nil : "\(model.month.entries.count) entries")
         .toolbar {
             // Nobody to filter by on a budget of one.
             if model.members.count > 1 {
@@ -157,7 +156,7 @@ struct LogView: View {
                 }
                 Text(others.count == 1
                      ? "\(others[0].name) added something today"
-                     : "\(Fmt.count(others.count, "person", plural: "people")) added something today")
+                     : "\(others.count) people added something today")
                     .appFont(12)
                     .foregroundStyle(Palette.sub)
                 Spacer(minLength: 0)
@@ -174,8 +173,8 @@ struct LogView: View {
     @ViewBuilder
     private func searchSummary(_ count: Int) -> some View {
         if isSearching {
-            Text(Fmt.count(count, "match", plural: "matches")
-               + (searchesEverything ? " across every month" : " in \(model.monthTitle)"))
+            Text(searchesEverything ? "\(count) matches across every month"
+                                    : "\(count) matches in \(model.monthTitle)")
                 .appFont(13, weight: .medium)
                 .foregroundStyle(Palette.sub)
         }
@@ -206,24 +205,24 @@ struct LogView: View {
             EmptyState(
                 symbol: "line.3.horizontal.decrease.circle",
                 title: "Nothing matches those filters",
-                message: "\(Fmt.count(unfiltered.count, "match", plural: "matches")) for \"\(query)\" — just not with these filters on.",
+                message: "\(unfiltered.count) matches for “\(query)”, just not with these filters on.",
                 actionTitle: "Clear filters",
                 action: { kindFilter = nil; memberFilter = nil }
             )
         } else if isSearching, elsewhere > 0 {
             EmptyState(
                 symbol: "magnifyingglass",
-                title: "Nothing here for \"\(query)\"",
-                message: "\(Fmt.count(elsewhere, "match", plural: "matches")) in other months, though.",
+                title: "Nothing here for “\(query)”",
+                message: "\(elsewhere) matches in other months, though.",
                 actionTitle: "Search every month",
                 action: { withAppAnimation(.easeOut(duration: 0.18)) { allMonths = true } }
             )
         } else if isSearching {
             EmptyState(
                 symbol: "magnifyingglass",
-                title: "Nothing for \"\(query)\"",
+                title: "Nothing for “\(query)”",
                 message: searchesEverything
-                    ? "Nothing in any month matches that — try a shop, a note, an amount or someone's name."
+                    ? "Nothing in any month matches that. Try a shop, a note, an amount or someone's name."
                     : "Try a shop, a note, an amount or someone's name.",
                 actionTitle: "Clear search",
                 action: { query = ""; allMonths = false }
@@ -234,7 +233,7 @@ struct LogView: View {
                 title: model.isCurrentMonth ? "This month is a blank page"
                                             : "Nothing was logged in \(model.monthTitle)",
                 message: model.isCurrentMonth
-                    ? "Everything anyone adds shows up here, newest first — with a note about why, if they left one."
+                    ? "Everything anyone adds shows up here, newest first, with a note about why if they left one."
                     : "You can still step back to a month that has something in it.",
                 actionTitle: model.isCurrentMonth ? "Add something" : nil,
                 action: model.isCurrentMonth ? { model.isAddingEntry = true } : nil
@@ -243,7 +242,7 @@ struct LogView: View {
             EmptyState(
                 symbol: "line.3.horizontal.decrease.circle",
                 title: "Nothing matches those filters",
-                message: "There are \(Fmt.count(model.month.entries.count, "entry", plural: "entries")) this month — just not with these filters on.",
+                message: "There are \(model.month.entries.count) entries this month, just not with these filters on.",
                 actionTitle: "Clear filters",
                 action: { kindFilter = nil; memberFilter = nil }
             )

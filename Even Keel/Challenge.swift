@@ -15,8 +15,8 @@ enum ChallengeKind: String, CaseIterable {
 
     var label: String {
         switch self {
-        case .noSpend:     "No spending"
-        case .categoryCap: "Stay under"
+        case .noSpend:     String(localized: "No spending")
+        case .categoryCap: String(localized: "Stay under")
         }
     }
 }
@@ -32,6 +32,18 @@ struct Challenge: Identifiable, Hashable {
     var startDate: String
     var endDate: String
     var createdAt: Date
+
+    /// The title as the reader sees it. The ready-made challenges are stored
+    /// under their English names and shown in the reader's own language; one
+    /// somebody named themselves is shown as typed.
+    var displayTitle: String { Self.presetTitles[title] ?? title }
+
+    static let presetTitles: [String: String] = [
+        "No Spend Weekend": String(localized: "No Spend Weekend", comment: "Challenge name"),
+        "No Spend Week": String(localized: "No Spend Week", comment: "Challenge name"),
+        "Cheap Eats Week": String(localized: "Cheap Eats Week", comment: "Challenge name"),
+        "Quiet Week Out": String(localized: "Quiet Week Out", comment: "Challenge name"),
+    ]
 
     func isActive(on day: String) -> Bool { day >= startDate && day <= endDate }
     func hasEnded(by day: String) -> Bool { day > endDate }
@@ -68,22 +80,24 @@ struct ChallengeProgress {
     var isWon: Bool { hasEnded && !isBroken }
 
     var statusLabel: String {
-        if isBroken { return hasEnded ? "Missed" : "Broken" }
-        if isWon { return "Won" }
-        if hasEnded { return "Done" }
-        return "Running"
+        if isBroken { return hasEnded ? String(localized: "Missed", comment: "Challenge status") : String(localized: "Broken", comment: "Challenge status") }
+        if isWon { return String(localized: "Won", comment: "Challenge status") }
+        if hasEnded { return String(localized: "Done", comment: "Challenge status") }
+        return String(localized: "Running", comment: "Challenge status")
     }
 
     var detail: String {
         switch challenge.kind {
         case .noSpend:
             if isBroken {
-                return "\(Fmt.money2(spent)) logged across \(Fmt.count(entryCount, "entry", plural: "entries"))"
+                return String(localized: "\(Fmt.money2(spent)) logged across \(entryCount) entries")
             }
-            return hasEnded ? "Nothing logged the whole time" : "Nothing logged yet"
+            return hasEnded ? String(localized: "Nothing logged the whole time") : String(localized: "Nothing logged yet")
         case .categoryCap:
-            let name = challenge.bucket.map { Bucket.named($0).label } ?? "spending"
-            return "\(Fmt.money2(spent)) of \(Fmt.money(challenge.target)) on \(name)"
+            guard let id = challenge.bucket else {
+                return String(localized: "\(Fmt.money2(spent)) of \(Fmt.money(challenge.target)) spent")
+            }
+            return String(localized: "\(Fmt.money2(spent)) of \(Fmt.money(challenge.target)) on \(Bucket.named(id).label)")
         }
     }
 }
@@ -93,14 +107,14 @@ extension Challenge {
     static func templates(from today: Date) -> [Challenge] {
         var out: [Challenge] = []
         if let weekend = nextWeekend(from: today) {
-            out.append(Challenge(id: UUID().uuidString, title: "No-Spend Weekend",
+            out.append(Challenge(id: UUID().uuidString, title: "No Spend Weekend",
                                  kind: .noSpend, bucket: nil, target: 0,
                                  startDate: Fmt.isoDay(weekend.start),
                                  endDate: Fmt.isoDay(weekend.end), createdAt: today))
         }
         let calendar = Calendar.current
         if let weekEnd = calendar.date(byAdding: .day, value: 6, to: today) {
-            out.append(Challenge(id: UUID().uuidString, title: "No-Spend Week",
+            out.append(Challenge(id: UUID().uuidString, title: "No Spend Week",
                                  kind: .noSpend, bucket: nil, target: 0,
                                  startDate: Fmt.isoDay(today),
                                  endDate: Fmt.isoDay(weekEnd), createdAt: today))

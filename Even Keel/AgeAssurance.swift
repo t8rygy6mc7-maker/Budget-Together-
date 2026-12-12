@@ -400,11 +400,8 @@ private struct ParentApprovalGate: View {
         AgeGateLayout(symbol: "person.2.fill",
                       title: declined ? "Not approved yet" : "This update needs a parent's OK",
                       message: declined
-                        ? "Your parent or guardian said no to this update for now. You can ask "
-                          + "again. Your budget is still here and nothing has been deleted."
-                        : "Even Keel has changed: \(summary) Where you live, the law asks a "
-                          + "parent or guardian to approve changes like this before you carry "
-                          + "on. Your budget is still here and nothing has been deleted.") {
+                        ? "Your parent or guardian said no to this update for now. You can ask again. Your budget is still here and nothing has been deleted."
+                        : "Even Keel has changed: \(summary) Where you live, the law asks a parent or guardian to approve changes like this before you carry on. Your budget is still here and nothing has been deleted.") {
             PermissionButton(question: question) {
                 AgeGateButtonLabel(text: declined ? "Ask again" : "Ask a parent")
             }
@@ -422,10 +419,7 @@ private struct ConfirmAgeGate: View {
     var body: some View {
         AgeGateLayout(symbol: "checkmark.shield.fill",
                       title: "Confirm your age to carry on",
-                      message: "Even Keel has changed: \(summary) Where you live, the law asks "
-                        + "apps to show adults changes like this, and iOS needs your age "
-                        + "confirmed first. In Settings, tap your name, then Personal "
-                        + "Information, then Age Range for Apps.") {
+                      message: "Even Keel has changed: \(summary) Where you live, the law asks apps to show adults changes like this, and iOS needs your age confirmed first. In Settings, tap your name, then Personal Information, then Age Range for Apps.") {
             Button(action: retry) { AgeGateButtonLabel(text: "Try again") }
                 .buttonStyle(.plain)
         }
@@ -436,8 +430,8 @@ private struct ConfirmAgeGate: View {
 /// the app breaking. Scrolls only when the text is too big to fit.
 private struct AgeGateLayout<Action: View>: View {
     let symbol: String
-    let title: String
-    let message: String
+    let title: LocalizedStringResource
+    let message: LocalizedStringResource
     @ViewBuilder let action: () -> Action
 
     var body: some View {
@@ -490,7 +484,7 @@ private struct AgeGateLayout<Action: View>: View {
 }
 
 private struct AgeGateButtonLabel: View {
-    let text: String
+    let text: LocalizedStringResource
 
     var body: some View {
         Text(text)

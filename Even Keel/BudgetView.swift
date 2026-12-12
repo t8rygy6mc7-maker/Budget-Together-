@@ -11,7 +11,7 @@ struct BudgetView: View {
             VStack(alignment: .leading, spacing: Space.md) {
                 Text(model.hasPlan
                      ? "Tap a number to change what you're aiming for in \(model.monthTitle). Later months follow it until you change them again."
-                     : "Nothing's set yet — that's fine. Set what you like below, or let the app suggest limits once it's seen a few weeks of spending.")
+                     : "Nothing's set yet, and that's fine. Set what you like below, or let the app suggest limits once it's seen a few weeks of spending.")
                     .appFont(12.5)
                     .foregroundStyle(Palette.sub)
                     .fixedSize(horizontal: false, vertical: true)
@@ -64,10 +64,10 @@ struct BudgetView: View {
     /// This says what is actually known.
     private var noPlanCard: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline) {
+            AdaptiveRow {
                 Text(model.isCurrentMonth ? "Spent so far" : "Spent in \(model.monthTitle)")
                     .appFont(13, weight: .medium).foregroundStyle(Palette.sub)
-                Spacer()
+            } figures: {
                 Text(Fmt.money(model.spent)).mono(18)
             }
             Text("No limits yet, so nothing to measure it against.")
@@ -81,18 +81,20 @@ struct BudgetView: View {
     private var plannedTotalCard: some View {
         let totalPct = min(100, model.spent / max(model.plannedTotal, 1) * 100)
         return VStack(spacing: 0) {
-            HStack {
+            // Side by side at the accessibility sizes, the figure won and the
+            // label broke mid-word into "Planne" / "d total".
+            AdaptiveRow {
                 Text("Planned total")
                     .appFont(13, weight: .medium).foregroundStyle(Palette.sub)
-                Spacer()
+            } figures: {
                 Text(Fmt.money(model.plannedTotal)).mono(18)
             }
             ProgressBar(pct: totalPct, fill: Palette.tealGradient, height: 10)
                 .padding(.vertical, Space.sm)
-            HStack {
+            AdaptiveRow {
                 Text("\(Fmt.money(model.spent)) spent")
                     .appFont(12.5, weight: .semibold).foregroundStyle(Palette.teal)
-                Spacer()
+            } figures: {
                 Text("\(Fmt.money(model.left)) left")
                     .appFont(12.5, weight: .semibold).foregroundStyle(Palette.sub)
             }
@@ -160,9 +162,7 @@ struct BudgetView: View {
                 }
                 .foregroundStyle(Palette.sub)
 
-                Text("These aren't offered when you log something, but they still "
-                   + "hold a limit or this month's spending, so they're still part "
-                   + "of the totals above.")
+                Text("These aren't offered when you log something, but they still hold a limit or this month's spending, so they're still part of the totals above.")
                     .appFont(11.5)
                     .foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -208,11 +208,11 @@ struct BudgetView: View {
                      title: Text(model.isSelectedMonthUnusual
                                  ? "\(model.monthTitle) is marked unusual"
                                  : "Was this month strange?"),
-                     subtitle: Text(model.isSelectedMonthUnusual
-                                    ? (model.selectedMonthReason.isEmpty
-                                       ? "It won't count against your streak or averages."
-                                       : model.selectedMonthReason)
-                                    : "A move, a wedding, a hospital bill — say so and it won't skew anything."))
+                     subtitle: !model.isSelectedMonthUnusual
+                        ? Text("A move, a wedding, a hospital bill: say so and it won't skew anything.")
+                        : model.selectedMonthReason.isEmpty
+                        ? Text("It won't count against your streak or averages.")
+                        : Text(model.selectedMonthReason))
         }
         .buttonStyle(.row)
     }
@@ -231,12 +231,12 @@ struct BudgetView: View {
     /// Counts only what's still outstanding, so a household that has reached
     /// everything it set out to reach isn't told it has three goals running.
     private func goalsSubtitle(open: [Goal]) -> String {
-        guard !model.goals.isEmpty else { return "An emergency fund, a deposit, a trip" }
+        guard !model.goals.isEmpty else { return String(localized: "An emergency fund, a deposit, a trip") }
         guard !open.isEmpty else {
-            return "All \(Fmt.count(model.goals.count, "goal")) reached · \(Fmt.money(model.totalSaved)) put by"
+            return String(localized: "All \(model.goals.count) goals reached · \(Fmt.money(model.totalSaved)) put by")
         }
         let remaining = open.reduce(0) { $0 + $1.remaining }
-        return "\(Fmt.money(model.totalSaved)) put by · \(Fmt.money(remaining)) to go"
+        return String(localized: "\(Fmt.money(model.totalSaved)) put by · \(Fmt.money(remaining)) to go")
     }
 
     private var loansRow: some View {
@@ -268,6 +268,7 @@ struct BudgetView: View {
 
 struct BudgetRow: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.dynamicTypeSize) private var typeSize
     let bucket: Bucket
     let actual: Double
 
@@ -314,25 +315,35 @@ struct BudgetRow: View {
             // The number people actually want: what's left, or how far past —
             // and, when it's past, the one tap that fixes it. A verdict with no
             // offered next move is just a scolding.
-            HStack(spacing: 4) {
-                if cap <= 0 {
-                    Text("No limit set")
-                        .appFont(11.5).foregroundStyle(Palette.muted)
-                } else if isOver {
-                    Image(systemName: "exclamationmark.circle.fill")
-                        .appFont(11, weight: .semibold)
-                        .foregroundStyle(Palette.overText)
-                        .accessibilityHidden(true)
-                    Text("\(Fmt.money(actual - cap)) past the limit")
-                        .appFont(11.5, weight: .semibold)
-                        .foregroundStyle(Palette.overText)
-                } else {
-                    Text("\(Fmt.money(cap - actual)) left")
-                        .appFont(11.5, weight: .semibold)
-                        .foregroundStyle(Palette.sub)
+            //
+            // At the accessibility sizes the button goes under the line: side by
+            // side, the two halves split the width and "Move money here" broke
+            // into "Mov" / "e" / "mon" / "ey".
+            let stacked = typeSize.prefersStackedLayout
+            let layout = stacked
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs))
+                : AnyLayout(HStackLayout(spacing: 4))
+            layout {
+                HStack(spacing: 4) {
+                    if cap <= 0 {
+                        Text("No limit set")
+                            .appFont(11.5).foregroundStyle(Palette.muted)
+                    } else if isOver {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .appFont(11, weight: .semibold)
+                            .foregroundStyle(Palette.overText)
+                            .accessibilityHidden(true)
+                        Text("\(Fmt.money(actual - cap)) past the limit")
+                            .appFont(11.5, weight: .semibold)
+                            .foregroundStyle(Palette.overText)
+                    } else {
+                        Text("\(Fmt.money(cap - actual)) left")
+                            .appFont(11.5, weight: .semibold)
+                            .foregroundStyle(Palette.sub)
+                    }
                 }
 
-                Spacer(minLength: 4)
+                if !stacked { Spacer(minLength: 4) }
 
                 if isOver, model.isCurrentMonth {
                     Button { moving = true } label: {
@@ -343,6 +354,7 @@ struct BudgetRow: View {
                     .accessibilityHint("Takes room from another category")
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(Space.md)
         .card()
@@ -363,8 +375,11 @@ struct BudgetRow: View {
         CategoryTile(bucket: bucket)
     }
 
+    /// One line at the standard sizes; at the accessibility sizes a name like
+    /// "Food & Drink" beside its tile was cut to "Food & D…", so it may wrap.
     private var name: some View {
-        Text(bucket.label).appFont(14, weight: .medium).lineLimit(1)
+        Text(bucket.label).appFont(14, weight: .medium)
+            .lineLimit(typeSize.prefersStackedLayout ? 3 : 1)
     }
 
     /// What's gone, and the editable limit it's measured against.

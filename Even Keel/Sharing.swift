@@ -201,9 +201,9 @@ extension BudgetStore {
         var errorDescription: String? {
             switch self {
             case .syncNotRunning:
-                "This budget isn't syncing with iCloud, so there's nothing to share yet."
+                String(localized: "This budget isn't syncing with iCloud, so there's nothing to share yet.")
             case .noSuchBudget:
-                "That budget isn't on this phone any more."
+                String(localized: "That budget isn't on this phone any more.")
             }
         }
     }

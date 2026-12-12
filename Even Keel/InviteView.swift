@@ -40,8 +40,7 @@ struct SharingSection: View {
                         .padding(.horizontal, Space.md)
                     }
                 } else if model.isShared {
-                    Text("You were invited into this budget, so only its owner can "
-                       + "add anyone else to it.")
+                    Text("You were invited into this budget, so only its owner can add anyone else to it.")
                         .appFont(11.5)
                         .foregroundStyle(Palette.muted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -84,8 +83,7 @@ struct SharingSection: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("It disappears from everyone else's phone. Everything they logged "
-               + "stays here with you.")
+            Text("It disappears from everyone else's phone. Everything they logged stays here with you.")
         }
         .confirmationDialog("Leave this budget?",
                             isPresented: $confirmingLeave, titleVisibility: .visible) {
@@ -94,8 +92,7 @@ struct SharingSection: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("It comes off this phone. Everything you logged into it stays "
-               + "with the person who owns it — it was always their copy.")
+            Text("It comes off this phone. Everything you logged into it stays with the person who owns it. It was always their copy.")
         }
     }
 
@@ -129,13 +126,13 @@ struct SharingSection: View {
     }
 
     private func headline(joined: Int, waiting: Int) -> String {
-        guard model.cloudStatus != .checking else { return "Checking iCloud…" }
-        guard model.cloudStatus == .on else { return "Sharing needs iCloud" }
+        guard model.cloudStatus != .checking else { return String(localized: "Checking iCloud…") }
+        guard model.cloudStatus == .on else { return String(localized: "Sharing needs iCloud") }
         if joined > 0 {
-            return "Shared with ^[\(joined) other person](inflect: true)"
+            return String(localized: "Shared with \(joined) other people")
         }
-        if waiting > 0 { return "Invite sent" }
-        return "This budget is just yours"
+        if waiting > 0 { return String(localized: "Invite sent") }
+        return String(localized: "This budget is just yours")
     }
 
     private func detail(joined: [BudgetStore.ShareParticipant],
@@ -146,18 +143,16 @@ struct SharingSection: View {
             // sometimes not even then, so "They" has to be a real fallback
             // rather than a case that never happens.
             let named = joined.compactMap { $0.name.isEmpty ? nil : $0.name }
-            let who = named.isEmpty ? "They" : named.formatted(.list(type: .and))
-            let tail = waiting.isEmpty ? "" :
-                " ^[\(waiting.count) invite](inflect: true) hasn't been opened yet."
-            return "\(who) log from their own phone, and it lands here.\(tail)"
+            let lead = named.isEmpty
+                ? String(localized: "They log from their own phone, and it lands here.")
+                : String(localized: "\(named.formatted(.list(type: .and))) log from their own phone, and it lands here.")
+            guard !waiting.isEmpty else { return lead }
+            return Fmt.sentences(lead, String(localized: "\(waiting.count) invites haven't been opened yet."))
         }
         if !waiting.isEmpty {
-            return "Nobody's opened it yet. Until they do, everything here is "
-                 + "still only on your devices."
+            return String(localized: "Nobody's opened it yet. Until they do, everything here is still only on your devices.")
         }
-        return "Everyone above is a name on this phone. Invite someone to put "
-             + "their own phone behind one — what they log turns up here, and "
-             + "what you log turns up there."
+        return String(localized: "Everyone above is a name on this phone. Invite someone to put their own phone behind one. What they log turns up here, and what you log turns up there.")
     }
 
     private var inviteButton: some View {
@@ -229,9 +224,7 @@ struct SeatClaimSheet: View {
     var body: some View {
         ModalPage(title: "You're in", detents: [.medium, .large]) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("This is **\(model.householdName)**. Which of these is you? "
-                   + "It's how what you log gets filed, and it only has to be "
-                   + "answered once.")
+                Text("This is **\(model.householdName)**. Which of these is you? It's how what you log gets filed, and it only has to be answered once.")
                     .appFont(13)
                     .foregroundStyle(Palette.sub)
                     .fixedSize(horizontal: false, vertical: true)
@@ -248,8 +241,7 @@ struct SeatClaimSheet: View {
     private var seats: some View {
         let free = model.unclaimedSeats
         if free.isEmpty {
-            Text("Everyone already on this budget has a phone behind their name, "
-               + "so add yourself below.")
+            Text("Everyone already on this budget has a phone behind their name, so add yourself below.")
                 .appFont(12)
                 .foregroundStyle(Palette.muted)
                 .fixedSize(horizontal: false, vertical: true)

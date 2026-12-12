@@ -1210,7 +1210,7 @@ final class BudgetStore {
     }
 
     private func write(_ bucket: Bucket, to obj: NSManagedObject) {
-        obj.setValue(bucket.label, forKey: "label")
+        obj.setValue(bucket.storedLabel, forKey: "label")
         obj.setValue(bucket.symbol, forKey: "symbol")
         obj.setValue(bucket.hex, forKey: "hex")
         obj.setValue(bucket.lightHex, forKey: "lightHex")
@@ -1512,7 +1512,7 @@ final class BudgetStore {
         guard let id = obj.value(forKey: "id") as? String else { return nil }
         return Member(
             id: id,
-            name: obj.value(forKey: "name") as? String ?? "",
+            name: Member.displayName(stored: obj.value(forKey: "name") as? String ?? ""),
             colorIndex: Int(obj.value(forKey: "colorIndex") as? Int64 ?? 0),
             createdAt: obj.value(forKey: "createdAt") as? Date ?? .distantPast,
             userRecordName: obj.value(forKey: "userRecordName") as? String
@@ -1728,7 +1728,7 @@ final class BudgetStore {
         let member = Member(id: UUID().uuidString, name: name,
                             colorIndex: colorIndex, createdAt: Date())
         obj.setValue(member.id, forKey: "id")
-        obj.setValue(member.name, forKey: "name")
+        obj.setValue(Member.storedName(member.name), forKey: "name")
         obj.setValue(Int64(member.colorIndex), forKey: "colorIndex")
         obj.setValue(member.createdAt, forKey: "createdAt")
         obj.setValue(house, forKey: "household")
@@ -1747,7 +1747,7 @@ final class BudgetStore {
         guard let house = currentHousehold(), memberObject(id: member.id) == nil else { return }
         let obj = NSManagedObject(entity: entity(CDModel.member), insertInto: viewContext)
         obj.setValue(member.id, forKey: "id")
-        obj.setValue(member.name, forKey: "name")
+        obj.setValue(Member.storedName(member.name), forKey: "name")
         obj.setValue(Int64(member.colorIndex), forKey: "colorIndex")
         obj.setValue(member.createdAt, forKey: "createdAt")
         obj.setValue(member.userRecordName, forKey: "userRecordName")
@@ -1758,7 +1758,7 @@ final class BudgetStore {
 
     func updateMember(id: String, name: String? = nil, colorIndex: Int? = nil) {
         guard let obj = memberObject(id: id) else { return }
-        if let name { obj.setValue(name, forKey: "name") }
+        if let name { obj.setValue(Member.storedName(name), forKey: "name") }
         if let colorIndex { obj.setValue(Int64(colorIndex), forKey: "colorIndex") }
         save()
     }

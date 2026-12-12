@@ -1,0 +1,284 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "comment" : "Bundle display name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Even Keel"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Even Keel"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "NSFaceIDUsageDescription" : {
+      "comment" : "Privacy - Face ID Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Unlocks the app when you've asked it to lock. The check is done by iOS and this app is only told whether it passed, and never sees your face or your passcode."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entsperrt die App, wenn du sie sperren lässt. Die Prüfung übernimmt iOS, die App erfährt nur, ob sie geklappt hat, und sieht nie dein Gesicht oder deinen Code."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déverrouille l'app quand vous avez demandé son verrouillage. La vérification est faite par iOS : l'app sait seulement si elle a réussi et ne voit jamais votre visage ni votre code."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desbloquea la app cuando has pedido que se bloquee. La comprobación la hace iOS; la app solo sabe si se superó y nunca ve tu cara ni tu código."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sblocca l'app quando le hai chiesto di bloccarsi. Il controllo lo fa iOS: l'app sa solo se è andato a buon fine e non vede mai il tuo volto o il tuo codice."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ontgrendelt de app als je hebt gevraagd hem te vergrendelen. iOS doet de controle; de app hoort alleen of die gelukt is en ziet nooit je gezicht of je toegangscode."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desbloqueia o app quando você pediu para bloqueá-lo. A verificação é feita pelo iOS; o app só fica sabendo se ela passou e nunca vê seu rosto nem seu código."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desbloqueia a app quando pediu que a bloqueasse. A verificação é feita pelo iOS; a app só fica a saber se passou e nunca vê o seu rosto nem o seu código."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odblokowuje aplikację, gdy poprosisz o jej blokadę. Sprawdzenie wykonuje iOS, a aplikacja dowiaduje się tylko, czy się powiodło, i nigdy nie widzi twojej twarzy ani kodu."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Låser upp appen när du har bett den låsa sig. Kontrollen görs av iOS och appen får bara veta om den gick igenom, och ser aldrig ditt ansikte eller din lösenkod."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ロックを有効にしているとき、アプリのロックを解除します。確認はiOSが行い、アプリには成功したかどうかだけが伝えられます。顔やパスコードがアプリに見られることはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "잠금을 설정한 경우 앱의 잠금을 해제해요. 확인은 iOS가 하고 앱은 통과 여부만 전달받으며, 얼굴이나 암호를 보지 않아요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你要求锁定 App 时用于解锁。验证由 iOS 完成，App 只会得知是否通过，绝不会看到你的面容或密码。"
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "comment" : "Privacy - Microphone Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Used only to hear an amount you speak into the add screen. The audio is transcribed on your device and never leaves it."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird nur genutzt, um einen Betrag zu hören, den du auf dem Eingabebildschirm sagst. Der Ton wird auf deinem Gerät umgewandelt und verlässt es nie."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sert uniquement à entendre un montant que vous dictez dans l'écran d'ajout. L'audio est transcrit sur votre appareil et ne le quitte jamais."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo se usa para oír un importe que dices en la pantalla de añadir. El audio se transcribe en tu dispositivo y nunca sale de él."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usato solo per sentire un importo che pronunci nella schermata di aggiunta. L'audio viene trascritto sul dispositivo e non lo lascia mai."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wordt alleen gebruikt om een bedrag te horen dat je in het invoerscherm uitspreekt. Het geluid wordt op je apparaat omgezet en verlaat het nooit."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usado só para ouvir um valor que você fala na tela de adicionar. O áudio é transcrito no seu aparelho e nunca sai dele."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usado apenas para ouvir um valor que diz no ecrã de adicionar. O áudio é transcrito no seu aparelho e nunca sai dele."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Służy wyłącznie do usłyszenia kwoty wypowiedzianej na ekranie dodawania. Dźwięk jest przepisywany na urządzeniu i nigdy go nie opuszcza."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Används bara för att höra ett belopp du säger på lägg till-skärmen. Ljudet skrivs ut på din enhet och lämnar den aldrig."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加画面で話した金額を聞き取るためだけに使います。音声はデバイス上で文字に変換され、外部に送られることはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가 화면에서 말한 금액을 듣는 데만 사용해요. 음성은 기기에서 텍스트로 변환되며 기기 밖으로 나가지 않아요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅用于听取你在添加页面说出的金额。音频在你的设备上转写，绝不会离开设备。"
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription" : {
+      "comment" : "Privacy - Speech Recognition Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turns an amount you speak on the add screen into text. Recognition runs only on this device, so what you say is never sent away for processing."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wandelt einen Betrag, den du auf dem Eingabebildschirm sagst, in Text um. Die Erkennung läuft nur auf diesem Gerät, was du sagst, wird also nie zur Verarbeitung weggeschickt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transforme en texte un montant que vous dictez dans l'écran d'ajout. La reconnaissance se fait uniquement sur cet appareil : ce que vous dites n'est jamais envoyé ailleurs pour être traité."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convierte en texto un importe que dices en la pantalla de añadir. El reconocimiento se hace solo en este dispositivo, así que lo que dices nunca se envía fuera para procesarlo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trasforma in testo un importo che pronunci nella schermata di aggiunta. Il riconoscimento avviene solo su questo dispositivo, quindi ciò che dici non viene mai inviato altrove."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zet een bedrag dat je in het invoerscherm uitspreekt om in tekst. De herkenning gebeurt alleen op dit apparaat, dus wat je zegt wordt nooit ergens heen gestuurd."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transforma em texto um valor que você fala na tela de adicionar. O reconhecimento acontece só neste aparelho, então o que você diz nunca é enviado para processamento."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Converte em texto um valor que diz no ecrã de adicionar. O reconhecimento acontece apenas neste aparelho, por isso o que diz nunca é enviado para processamento."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zamienia na tekst kwotę wypowiedzianą na ekranie dodawania. Rozpoznawanie działa tylko na tym urządzeniu, więc to, co mówisz, nigdy nie jest nigdzie wysyłane."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gör om ett belopp du säger på lägg till-skärmen till text. Igenkänningen körs bara på den här enheten, så det du säger skickas aldrig iväg för bearbetning."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加画面で話した金額をテキストに変換します。認識はこのデバイス上だけで行われるため、話した内容が処理のために送信されることはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가 화면에서 말한 금액을 텍스트로 바꿔요. 인식은 이 기기에서만 이루어지므로 말한 내용이 처리를 위해 전송되지 않아요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将你在添加页面说出的金额转为文字。识别只在此设备上进行，你说的内容绝不会被发送出去处理。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -56,33 +56,33 @@ enum Copy {
         let greeting: String? = name.flatMap {
             let trimmed = $0.trimmingCharacters(in: .whitespaces)
             guard !trimmed.isEmpty,
-                  trimmed.caseInsensitiveCompare("You") != .orderedSame else { return nil }
+                  trimmed.caseInsensitiveCompare(Member.placeholderName) != .orderedSame,
+                  trimmed.caseInsensitiveCompare(Member.localPlaceholderName) != .orderedSame else { return nil }
             return trimmed
         }
-        let you = greeting.map { "\($0), " } ?? ""
 
         guard isCurrentMonth else {
             return Summary(
-                headline: "That month is done.",
-                detail: spent > 0 ? "\(Fmt.money(spent)) went out in total."
-                    : entryCount > 0 ? "No spending was logged in it."
-                    : "Nothing was logged.",
+                headline: String(localized: "That month is done."),
+                detail: spent > 0 ? String(localized: "\(Fmt.money(spent)) went out in total.")
+                    : entryCount > 0 ? String(localized: "No spending was logged in it.")
+                    : String(localized: "Nothing was logged."),
                 needsAttention: false
             )
         }
 
         if isUnusualMonth {
             return Summary(
-                headline: "You've marked this month as unusual.",
-                detail: "It still shows up here, but it won't count against your streak or your averages.",
+                headline: String(localized: "You've marked this month as unusual."),
+                detail: String(localized: "It still shows up here, but it won't count against your streak or your averages."),
                 needsAttention: false
             )
         }
 
         guard entryCount > 0 else {
             return Summary(
-                headline: "Nothing logged yet this month.",
-                detail: "Add whatever you spent today and this fills itself in.",
+                headline: String(localized: "Nothing logged yet this month."),
+                detail: String(localized: "Add whatever you spent today and this fills itself in."),
                 needsAttention: false
             )
         }
@@ -96,9 +96,8 @@ enum Copy {
         // that repeats it reads as a template showing through.
         guard hasPlan else {
             return Summary(
-                headline: "Just keeping track for now.",
-                detail: "\(Fmt.count(entryCount, "entry", plural: "entries")) this month, "
-                      + "and no limits set — so nothing to be over or under.",
+                headline: String(localized: "Just keeping track for now."),
+                detail: String(localized: "\(entryCount) entries this month, and no limits set, so nothing to be over or under."),
                 needsAttention: false
             )
         }
@@ -110,33 +109,33 @@ enum Copy {
         let elapsed = plan > 0 ? spent / plan : 0
         if daysLeft > 25 || elapsed < 0.05 {
             return Summary(
-                headline: "\(you.isEmpty ? "Off" : you + "off") to a quiet start.",
-                detail: "\(Fmt.money(spent)) so far. Too early to call it either way.",
+                headline: greeting.map { String(localized: "\($0), off to a quiet start.") }
+                    ?? String(localized: "Off to a quiet start."),
+                detail: String(localized: "\(Fmt.money(spent)) so far. Too early to call it either way."),
                 needsAttention: false
             )
         }
 
         if left <= 0 {
             return Summary(
-                headline: "You're past the plan for this month.",
-                detail: "\(Fmt.money(spent - plan)) over, with \(Fmt.count(daysLeft, "day")) to go. "
-                      + "Moving money between categories might be all it takes.",
+                headline: String(localized: "You're past the plan for this month."),
+                detail: String(localized: "\(Fmt.money(spent - plan)) over, with \(daysLeft) days to go. Moving money between categories might be all it takes."),
                 needsAttention: true
             )
         }
 
         if projected > plan * 1.1 {
             return Summary(
-                headline: "This one's running a bit warm.",
-                detail: "At this rate you'd finish around \(Fmt.money(projected)), "
-                      + "against a plan of \(Fmt.money(plan)).",
+                headline: String(localized: "This one's running a bit warm."),
+                detail: String(localized: "At this rate you'd finish around \(Fmt.money(projected)), against a plan of \(Fmt.money(plan))."),
                 needsAttention: true
             )
         }
 
         return Summary(
-            headline: "\(you.isEmpty ? "You're" : you + "you're") doing fine.",
-            detail: "\(Fmt.money(left)) left, \(Fmt.count(daysLeft, "day")) to go.",
+            headline: greeting.map { String(localized: "\($0), you're doing fine.") }
+                ?? String(localized: "You're doing fine."),
+            detail: String(localized: "\(Fmt.money(left)) left, \(daysLeft) days to go."),
             needsAttention: false
         )
     }
@@ -159,15 +158,13 @@ enum Copy {
         guard shares.count > 1 else { return nil }
 
         if top.share >= 40 {
-            return "\(top.label) is \(Fmt.whole(top.share))% of the total."
+            return String(localized: "\(top.label) is \(Fmt.whole(top.share))% of the total.")
         }
         let pair = top.share + shares[1].share
         if shares.count > 2, pair >= 55 {
-            return "\(top.label) and \(shares[1].label) are "
-                 + "\(Fmt.whole(pair))% of the total between them."
+            return String(localized: "\(top.label) and \(shares[1].label) are \(Fmt.whole(pair))% of the total between them.")
         }
-        return "Spread across \(Fmt.count(shares.count, "category", plural: "categories")) — "
-             + "\(top.label) leads at \(Fmt.whole(top.share))%."
+        return String(localized: "Spread across \(shares.count) categories. \(top.label) leads at \(Fmt.whole(top.share))%.")
     }
 
     // MARK: Bills still to come
@@ -179,13 +176,10 @@ enum Copy {
     /// bill is named — "Rent on the 5th" is something a person recognises;
     /// "1 bill" is something they have to go and look up.
     static func billsLeftOut(reserved: Double, bills: [Recurring]) -> String {
-        let what: String
         if bills.count == 1, let bill = bills.first {
-            what = "\(bill.place) on the \(Recurring.ordinal(bill.dayOfMonth))"
-        } else {
-            what = "\(Fmt.count(bills.count, "bill")) still to come"
+            return String(localized: "A day from here leaves out \(Fmt.money(reserved)) for \(bill.place) on the \(Recurring.ordinal(bill.dayOfMonth)).")
         }
-        return "A day from here leaves out \(Fmt.money(reserved)) for \(what)."
+        return String(localized: "A day from here leaves out \(Fmt.money(reserved)) for \(bills.count) bills still to come.")
     }
 
     // MARK: Streaks
@@ -195,12 +189,13 @@ enum Copy {
     /// start, and "Start a streak today" was an invitation the app couldn't
     /// honour.
     static func streakLine(days: Int, graceUsed: Bool, hasPlan: Bool) -> String {
-        guard hasPlan else { return "Streaks start once there's a plan" }
+        guard hasPlan else { return String(localized: "Streaks start once there's a plan") }
         switch days {
-        case 0:  return "Start a streak today"
-        case 1:  return "One day inside your daily allowance"
-        default: return "\(days) days inside your daily allowance"
-                      + (graceUsed ? " — one slip forgiven" : "")
+        case 0:  return String(localized: "Start a streak today")
+        case 1:  return String(localized: "One day inside your daily allowance")
+        default: return graceUsed
+            ? String(localized: "\(days) days inside your daily allowance, one slip forgiven")
+            : String(localized: "\(days) days inside your daily allowance")
         }
     }
 
@@ -217,13 +212,13 @@ enum Copy {
         let fresh = wins.earned.filter { new.contains($0.id) }
         if let first = fresh.first {
             return fresh.count == 1
-                ? "New badge: \(first.title)"
-                : "\(fresh.count) new badges, \(first.title) among them"
+                ? String(localized: "New badge: \(first.title)")
+                : String(localized: "\(fresh.count) new badges, \(first.title) among them")
         }
         let earned = wins.earned.count
         return earned == 0
-            ? "\(Fmt.count(wins.badges.count, "badge")) to earn"
-            : "\(earned) of \(Fmt.count(wins.badges.count, "badge")) earned"
+            ? String(localized: "\(wins.badges.count) badges to earn")
+            : String(localized: "\(earned) of \(wins.badges.count) badges earned")
     }
 
     // MARK: Notifications
@@ -233,12 +228,11 @@ enum Copy {
     static func limitAlert(bucket: String, spent: Double, limit: Double)
         -> (title: String, body: String) {
         if spent >= limit {
-            return ("\(bucket) has hit its limit",
-                    "\(Fmt.money(spent)) of \(Fmt.money(limit)). "
-                  + "You can move some room over from another category if you need it.")
+            return (String(localized: "\(bucket) has hit its limit"),
+                    String(localized: "\(Fmt.money(spent)) of \(Fmt.money(limit)). You can move some room over from another category if you need it."))
         }
         let left = limit - spent
-        return ("\(bucket): \(Fmt.money(left)) left",
-                "\(Fmt.money(spent)) of \(Fmt.money(limit)) used so far this month.")
+        return (String(localized: "\(bucket): \(Fmt.money(left)) left"),
+                String(localized: "\(Fmt.money(spent)) of \(Fmt.money(limit)) used so far this month."))
     }
 }

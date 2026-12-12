@@ -19,7 +19,7 @@ struct PeopleSheet: View {
 
     var body: some View {
         ModalPage(title: "People",
-                  subtitle: Fmt.count(model.members.count, "person", plural: "people") + " on this budget",
+                  subtitle: "\(model.members.count) people on this budget",
                   detents: [.medium, .large]) {
             VStack(alignment: .leading, spacing: 0) {
                 whoAreYouPrompt
@@ -45,7 +45,7 @@ struct PeopleSheet: View {
             }
         }
         .confirmationDialog(
-            pendingRemoval.map { "Remove \($0.name)?" } ?? "",
+            pendingRemoval.map { String(localized: "Remove \($0.name)?") } ?? "",
             isPresented: Binding(get: { pendingRemoval != nil },
                                  set: { if !$0 { pendingRemoval = nil } }),
             titleVisibility: .visible
@@ -92,8 +92,7 @@ struct PeopleSheet: View {
                         .appFont(13.5, weight: .semibold)
                     Spacer(minLength: 0)
                 }
-                Text("This phone doesn't know yet, so new entries may be filed under "
-                   + "the wrong person and you can't react to anyone's spending.")
+                Text("This phone doesn't know yet, so new entries may be filed under the wrong person and you can't react to anyone's spending.")
                     .appFont(11.5)
                     .foregroundStyle(Palette.sub)
                     .fixedSize(horizontal: false, vertical: true)
@@ -267,7 +266,7 @@ struct PeopleSheet: View {
             }
             .pickerStyle(.segmented)
 
-            Text("Only on this phone — it won't change your partner's.")
+            Text("Only on this phone. It won't change your partner's.")
                 .appFont(11.5)
                 .foregroundStyle(Palette.sub)
                 .padding(.horizontal, Space.md)
@@ -278,7 +277,7 @@ struct PeopleSheet: View {
     private var addField: some View {
         HStack(spacing: Space.xs) {
             TextField("", text: $newName,
-                      prompt: Text("Add someone — their name").foregroundStyle(Palette.muted))
+                      prompt: Text("Add someone's name").foregroundStyle(Palette.muted))
                 .focused($newNameFocused)
                 .textFieldStyle(.plain)
                 .appFont(15)

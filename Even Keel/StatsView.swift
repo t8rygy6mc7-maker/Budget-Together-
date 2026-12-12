@@ -13,7 +13,7 @@ struct StatsView: View {
                 EmptyState(
                     symbol: "chart.pie",
                     title: model.isCurrentMonth
-                        ? "No charts yet — nothing to chart"
+                        ? "Nothing to chart yet"
                         : "Nothing was logged in \(model.monthTitle)",
                     message: model.isCurrentMonth
                         ? "This fills in on its own as you log things. A week or so is usually enough for the patterns to be worth looking at."
@@ -90,8 +90,7 @@ struct StatsView: View {
                 .figureColumn(width: 38)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(person.member.name), \(Fmt.money(person.total)), "
-                          + "\(Fmt.share(share, spoken: true)) of spending")
+        .accessibilityLabel("\(person.member.name), \(Fmt.money(person.total)), \(Fmt.share(share, spoken: true)) of spending")
     }
 }
 
@@ -182,7 +181,7 @@ struct MoodCard: View {
     private var prompt: String? {
         guard let top = totals.first, top.mood.isWorthNoticing,
               tagged > 0, top.total / tagged >= 0.3 else { return nil }
-        return "\(top.mood.label) accounts for \(Fmt.whole(top.total / tagged * 100))% of what you tagged — \(Fmt.money(top.total)) across \(Fmt.count(top.count, "buy", plural: "buys"))."
+        return String(localized: "\(top.mood.label) accounts for \(Fmt.whole(top.total / tagged * 100))% of what you tagged: \(Fmt.money(top.total)) across \(top.count) buys.")
     }
 }
 
@@ -203,22 +202,22 @@ struct TrendChart: View {
             if typeSize.prefersStackedLayout {
                 Text("Last \(points.count) months").appFont(13, weight: .semibold)
                 HStack(spacing: 12) {
-                    key(Palette.teal, "Spent")
-                    key(Palette.green, "Income")
+                    key(.spent, "Spent")
+                    key(.income, "Income")
                 }
             } else {
                 HStack {
                     Text("Last \(points.count) months").appFont(13, weight: .semibold)
                     Spacer()
                     HStack(spacing: 12) {
-                        key(Palette.teal, "Spent")
-                        key(Palette.green, "Income")
+                        key(.spent, "Spent")
+                        key(.income, "Income")
                     }
                 }
             }
 
             if peak <= 0 {
-                Text("No history yet — it fills in as months go by.")
+                Text("No history yet. It fills in as months go by.")
                     .appFont(12.5)
                     .foregroundStyle(Palette.muted)
                     .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .center)
@@ -259,9 +258,25 @@ struct TrendChart: View {
         return max(3, Self.height * value / peak)
     }
 
-    private func key(_ color: Color, _ label: String) -> some View {
+    private enum Series { case spent, income }
+
+    /// Each swatch is a small copy of its mark: a filled bar for spending, a
+    /// hollow outline for income. Two same-sized dots in two close greens told
+    /// the series apart by colour alone, and in grayscale not at all.
+    private func key(_ series: Series, _ label: LocalizedStringKey) -> some View {
         HStack(spacing: 5) {
-            Circle().fill(color).frame(width: 7, height: 7)
+            Group {
+                switch series {
+                case .spent:
+                    Capsule().fill(Palette.teal.opacity(0.9))
+                        .frame(width: 6, height: 12)
+                case .income:
+                    Capsule().strokeBorder(Palette.green.opacity(0.75), lineWidth: 1.5)
+                        .frame(width: 10, height: 12)
+                }
+            }
+            .frame(width: 10)
+            .accessibilityHidden(true)
             Text(label).appFont(11).foregroundStyle(Palette.sub)
         }
     }
@@ -305,8 +320,7 @@ struct CategoryCard: View {
                             .figureColumn(width: 40)
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(item.bucket.label), \(Fmt.money(item.total)), "
-                                      + "\(Fmt.share(pct, spoken: true)) of spending")
+                    .accessibilityLabel("\(item.bucket.label), \(Fmt.money(item.total)), \(Fmt.share(pct, spoken: true)) of spending")
                 }
             }
         }

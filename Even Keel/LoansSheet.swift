@@ -13,7 +13,7 @@ struct LoansSheet: View {
     @State private var isAdding = false
 
     var body: some View {
-        Page(title: "Owed", subtitle: Fmt.count(model.loans.count, "balance"), displayMode: .inline) {
+        Page(title: "Owed", subtitle: "\(model.loans.count) balances", displayMode: .inline) {
             VStack(alignment: .leading, spacing: Space.md) {
                 if model.loans.isEmpty {
                     Text("Add a student loan, a card balance or anything else you're paying down, and you'll see how long it takes at your current payment.")
@@ -132,9 +132,9 @@ struct LoanForm: View {
                     createdAt: Date())
     }
 
-    private func field(_ title: String, text: Binding<String>, prompt: String,
+    private func field(_ title: LocalizedStringKey, text: Binding<String>, prompt: LocalizedStringKey,
                        keyboard: UIKeyboardType = .default,
-                       suffix: String? = nil) -> some View {
+                       suffix: LocalizedStringKey? = nil) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title).appFont(12, weight: .medium).foregroundStyle(Palette.sub)
             HStack(spacing: 6) {
@@ -153,7 +153,7 @@ struct LoanForm: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func money(_ title: String, text: Binding<String>) -> some View {
+    private func money(_ title: LocalizedStringKey, text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title).appFont(12, weight: .medium).foregroundStyle(Palette.sub)
             HStack(spacing: 2) {

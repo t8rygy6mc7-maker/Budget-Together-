@@ -86,9 +86,11 @@ enum Fmt {
         return f
     }
 
+    /// Built from a template, so each language gets its own order and words:
+    /// "Monday, Jul 20" in English, "Montag, 20. Juli" in German.
     private static func display(_ template: String) -> DateFormatter {
         let f = DateFormatter()
-        f.dateFormat = template
+        f.setLocalizedDateFormatFromTemplate(template)
         return f
     }
 
@@ -178,7 +180,7 @@ enum Fmt {
     /// to pronounce the chevron.
     static func share(_ percent: Double, spoken: Bool = false) -> String {
         let rounded = whole(percent)
-        guard rounded > 0 else { return spoken ? "under 1%" : "<1%" }
+        guard rounded > 0 else { return spoken ? String(localized: "under 1%") : "<1%" }
         return "\(rounded)%"
     }
 
@@ -190,6 +192,25 @@ enum Fmt {
     /// plain `String` and render the markup verbatim, so they need this instead.
     static func count(_ n: Int, _ singular: String, plural: String? = nil) -> String {
         "\(n) " + (n == 1 ? singular : plural ?? singular + "s")
+    }
+
+    /// "3 months", "2 years", "2 yr, 3 mo": a stretch of time in the reader's
+    /// own language, whole units spelled out and mixed ones abbreviated.
+    static func span(months: Int) -> String {
+        let f = DateComponentsFormatter()
+        f.allowedUnits = [.year, .month]
+        f.zeroFormattingBehavior = .dropAll
+        let years = months / 12, rest = months % 12
+        f.unitsStyle = years > 0 && rest > 0 ? .abbreviated : .full
+        return f.string(from: DateComponents(year: years, month: rest)) ?? "\(months)"
+    }
+
+    /// Two sentences as one line: with a space between them, except in the
+    /// languages that don't put one there.
+    static func sentences(_ first: String, _ second: String) -> String {
+        let language = Bundle.main.preferredLocalizations.first ?? "en"
+        let joiner = ["ja", "zh"].contains { language.hasPrefix($0) } ? "" : " "
+        return first + joiner + second
     }
 
     // MARK: Dates
@@ -224,8 +245,8 @@ enum Fmt {
     /// of a line, for a day picked rather than stored.
     static func shortDayLabel(_ day: Date) -> String {
         let calendar = Calendar.current
-        if calendar.isDateInToday(day) { return "Today" }
-        if calendar.isDateInYesterday(day) { return "Yesterday" }
+        if calendar.isDateInToday(day) { return String(localized: "Today") }
+        if calendar.isDateInYesterday(day) { return String(localized: "Yesterday") }
         return shortDayFormatter.string(from: day)
     }
 
@@ -234,8 +255,8 @@ enum Fmt {
         guard let day = isoDayFormatter.date(from: iso),
               let now = isoDayFormatter.date(from: today) else { return iso }
         switch Calendar.current.dateComponents([.day], from: day, to: now).day {
-        case 0: return "Today"
-        case 1: return "Yesterday"
+        case 0: return String(localized: "Today")
+        case 1: return String(localized: "Yesterday")
         default: return weekdayFormatter.string(from: day)
         }
     }

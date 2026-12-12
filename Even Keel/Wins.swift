@@ -30,10 +30,10 @@ struct Badge: Identifiable {
 
         var title: String {
             switch self {
-            case .starting: "Getting going"
-            case .plan:     "Inside the plan"
-            case .saving:   "Saving"
-            case .together: "Together"
+            case .starting: String(localized: "Getting going", comment: "Badge group")
+            case .plan:     String(localized: "Inside the plan", comment: "Badge group")
+            case .saving:   String(localized: "Saving", comment: "Badge group")
+            case .together: String(localized: "Together", comment: "Badge group")
             }
         }
     }
@@ -49,7 +49,7 @@ struct Badge: Identifiable {
 
         init(_ current: Int, of target: Int) {
             fraction = target > 0 ? min(1, max(0, Double(current) / Double(target))) : 0
-            label = "\(min(current, target)) of \(target)"
+            label = String(localized: "\(min(current, target)) of \(target)")
         }
 
         init(fraction: Double, label: String) {
@@ -165,77 +165,77 @@ extension Wins {
         let percent = Fmt.whole(furthestGoal * 100)
 
         var badges = [
-            Badge(id: "logging", title: "Getting it down",
-                  detail: "Log 10 transactions", symbol: "square.and.pencil",
+            Badge(id: "logging", title: String(localized: "Getting it down"),
+                  detail: String(localized: "Log 10 transactions"), symbol: "square.and.pencil",
                   group: .starting, isEarned: input.entryCount >= 10,
                   progress: Badge.Progress(input.entryCount, of: 10)),
-            Badge(id: "everyday", title: "Every day for a week",
-                  detail: "Log something seven days running", symbol: "calendar",
+            Badge(id: "everyday", title: String(localized: "Every day for a week"),
+                  detail: String(localized: "Log something seven days running"), symbol: "calendar",
                   group: .starting, isEarned: input.loggingRun >= 7,
                   progress: Badge.Progress(input.loggingRun, of: 7)),
-            Badge(id: "habit", title: "In the habit",
-                  detail: "Log 100 transactions", symbol: "checklist",
+            Badge(id: "habit", title: String(localized: "In the habit"),
+                  detail: String(localized: "Log 100 transactions"), symbol: "checklist",
                   group: .starting, isEarned: input.entryCount >= 100,
                   progress: Badge.Progress(input.entryCount, of: 100)),
-            Badge(id: "aware", title: "Self-aware",
-                  detail: "Tag 10 spends with how they felt", symbol: "brain.head.profile",
+            Badge(id: "aware", title: String(localized: "Self aware"),
+                  detail: String(localized: "Tag 10 spends with how they felt"), symbol: "brain.head.profile",
                   group: .starting, isEarned: input.taggedCount >= 10,
                   progress: Badge.Progress(input.taggedCount, of: 10)),
-            Badge(id: "planned", title: "Made a plan",
-                  detail: "Set a limit for a category", symbol: "slider.horizontal.3",
+            Badge(id: "planned", title: String(localized: "Made a plan"),
+                  detail: String(localized: "Set a limit for a category"), symbol: "slider.horizontal.3",
                   group: .starting, isEarned: hadPlan),
-            Badge(id: "autopilot", title: "On autopilot",
-                  detail: "Set up a bill or payday that repeats", symbol: "repeat",
+            Badge(id: "autopilot", title: String(localized: "On autopilot"),
+                  detail: String(localized: "Set up a bill or payday that repeats"), symbol: "repeat",
                   group: .starting, isEarned: input.recurringCount > 0),
 
-            Badge(id: "week", title: "Clean week",
-                  detail: "7 days in a row inside the daily allowance", symbol: "flame.fill",
+            Badge(id: "week", title: String(localized: "Clean week"),
+                  detail: String(localized: "7 days in a row inside the daily allowance"), symbol: "flame.fill",
                   group: .plan, isEarned: wins.bestStreak >= 7,
                   progress: Badge.Progress(wins.bestStreak, of: 7)),
-            Badge(id: "fortnight", title: "Two weeks steady",
-                  detail: "14 days in a row inside the daily allowance", symbol: "flame.circle.fill",
+            Badge(id: "fortnight", title: String(localized: "Two weeks steady"),
+                  detail: String(localized: "14 days in a row inside the daily allowance"), symbol: "flame.circle.fill",
                   group: .plan, isEarned: wins.bestStreak >= 14,
                   progress: Badge.Progress(wins.bestStreak, of: 14)),
-            Badge(id: "month", title: "Under budget",
-                  detail: "Finish a month inside the plan", symbol: "checkmark.seal.fill",
+            Badge(id: "month", title: String(localized: "Under budget"),
+                  detail: String(localized: "Finish a month inside the plan"), symbol: "checkmark.seal.fill",
                   group: .plan, isEarned: bestMonths >= 1),
-            Badge(id: "threepeat", title: "Three in a row",
-                  detail: "Three months running inside the plan", symbol: "trophy.fill",
+            Badge(id: "threepeat", title: String(localized: "Three in a row"),
+                  detail: String(localized: "Three months running inside the plan"), symbol: "trophy.fill",
                   group: .plan, isEarned: bestMonths >= 3,
                   progress: Badge.Progress(bestMonths, of: 3)),
-            Badge(id: "halfyear", title: "Half a year steady",
-                  detail: "Six months running inside the plan", symbol: "medal.fill",
+            Badge(id: "halfyear", title: String(localized: "Half a year steady"),
+                  detail: String(localized: "Six months running inside the plan"), symbol: "medal.fill",
                   group: .plan, isEarned: bestMonths >= 6,
                   progress: Badge.Progress(bestMonths, of: 6)),
-            Badge(id: "challenge", title: "Saw it through",
-                  detail: "Finish a challenge without breaking it", symbol: "flag.checkered",
+            Badge(id: "challenge", title: String(localized: "Saw it through"),
+                  detail: String(localized: "Finish a challenge without breaking it"), symbol: "flag.checkered",
                   group: .plan, isEarned: input.challengesWon > 0),
 
-            Badge(id: "kept", title: "Kept some",
-                  detail: "Finish a month with more coming in than going out",
+            Badge(id: "kept", title: String(localized: "Kept some"),
+                  detail: String(localized: "Finish a month with more coming in than going out"),
                   symbol: "arrow.down.to.line.circle.fill",
                   group: .saving, isEarned: closed.contains(where: \.keptSome)),
-            Badge(id: "goal", title: "Something to save for",
-                  detail: "Set a savings goal", symbol: "target",
+            Badge(id: "goal", title: String(localized: "Something to save for"),
+                  detail: String(localized: "Set a savings goal"), symbol: "target",
                   group: .saving, isEarned: !input.goals.isEmpty),
-            Badge(id: "halfway", title: "Halfway there",
-                  detail: "Get a goal to half its target", symbol: "circle.lefthalf.filled",
+            Badge(id: "halfway", title: String(localized: "Halfway there"),
+                  detail: String(localized: "Get a goal to half its target"), symbol: "circle.lefthalf.filled",
                   group: .saving, isEarned: furthestGoal >= 0.5,
                   progress: input.goals.isEmpty ? nil
-                    : Badge.Progress(fraction: furthestGoal / 0.5, label: "\(percent)% saved")),
-            Badge(id: "reached", title: "Goal reached",
-                  detail: "Save the whole of a goal", symbol: "star.circle.fill",
+                    : Badge.Progress(fraction: furthestGoal / 0.5, label: String(localized: "\(percent)% saved"))),
+            Badge(id: "reached", title: String(localized: "Goal reached"),
+                  detail: String(localized: "Save the whole of a goal"), symbol: "star.circle.fill",
                   group: .saving, isEarned: input.goals.contains(where: \.isComplete),
                   progress: input.goals.isEmpty ? nil
-                    : Badge.Progress(fraction: furthestGoal, label: "\(percent)% saved")),
+                    : Badge.Progress(fraction: furthestGoal, label: String(localized: "\(percent)% saved"))),
         ]
 
         // Only offered where it can be earned. On a budget of one it would sit
         // locked for good, which is a strange thing to show somebody.
         if input.memberCount > 1 {
             badges.append(Badge(
-                id: "together", title: "All in",
-                detail: "Everyone on the budget has logged something",
+                id: "together", title: String(localized: "All in"),
+                detail: String(localized: "Everyone on the budget has logged something"),
                 symbol: "person.2.fill", group: .together,
                 isEarned: input.membersLogged >= input.memberCount,
                 progress: Badge.Progress(input.membersLogged, of: input.memberCount)))

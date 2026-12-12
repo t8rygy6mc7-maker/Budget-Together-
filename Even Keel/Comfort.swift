@@ -190,10 +190,10 @@ struct AdaptiveCards<Content: View>: View {
 
 /// One labelled figure in a `StatRow`.
 struct Stat: Identifiable {
-    let title: String
+    let title: LocalizedStringResource
     let value: String
     var color: Color = Palette.text
-    var id: String { title }
+    var id: String { title.key }
 }
 
 /// Two or three figures side by side in a card — the "Budget left / Safe

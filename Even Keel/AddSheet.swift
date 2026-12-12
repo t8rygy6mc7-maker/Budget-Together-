@@ -195,8 +195,7 @@ struct AddSheet: View {
             .padding(.top, 10)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Filed under \(Bucket.named(bucket).label) for \(model.member(memberID).name), "
-                          + "\(Fmt.shortDayLabel(day)). Change")
+        .accessibilityLabel("Filed under \(Bucket.named(bucket).label) for \(model.member(memberID).name), \(Fmt.shortDayLabel(day)). Change")
     }
 
     private var isToday: Bool { Calendar.current.isDateInToday(day) }
@@ -213,13 +212,13 @@ struct AddSheet: View {
                 Spacer()
             }
             HStack(spacing: 8) {
-                dayChip("Today", isSelected: isToday) { pick(Date()) }
-                dayChip("Yesterday", isSelected: isYesterday) {
+                dayChip(String(localized: "Today"), isSelected: isToday) { pick(Date()) }
+                dayChip(String(localized: "Yesterday"), isSelected: isYesterday) {
                     pick(Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date())
                 }
                 // Lit by the value alone, so exactly one chip is ever lit. The
                 // open calendar underneath is signal enough that it's open.
-                dayChip(isToday || isYesterday ? "Earlier" : Fmt.shortDayLabel(day),
+                dayChip(isToday || isYesterday ? String(localized: "Earlier") : Fmt.shortDayLabel(day),
                         symbol: "calendar",
                         isSelected: !(isToday || isYesterday)) {
                     withAppAnimation(.easeInOut(duration: 0.2)) { pickingDay.toggle() }
@@ -349,8 +348,7 @@ struct AddSheet: View {
                 .fieldBackground()
                 .accessibilityLabel("Note")
             if model.members.count > 1 {
-                Text("Everyone on the budget sees this. It's the cheapest way to answer "
-                   + "\u{201C}what was that one?\u{201D} before it gets asked.")
+                Text("Everyone on the budget sees this. It's the cheapest way to answer \u{201C}what was that one?\u{201D} before it gets asked.")
                     .appFont(11)
                     .foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -359,7 +357,7 @@ struct AddSheet: View {
         .padding(.top, Space.sm)
     }
 
-    private var title: String {
+    private var title: LocalizedStringResource {
         if saved != nil { return "Added" }
         return editing == nil ? "Add a transaction" : "Edit transaction"
     }
@@ -417,7 +415,7 @@ struct AddSheet: View {
             .accessibilityElement(children: .combine)
 
             if savedCount > 1 {
-                Text("\(Fmt.count(savedCount, "transaction")) logged so far")
+                Text("\(savedCount) transactions logged so far")
                     .appFont(11.5)
                     .foregroundStyle(Palette.muted)
             }
@@ -495,7 +493,7 @@ struct AddSheet: View {
                 Button {
                     if voice.isListening { finishListening() } else { beginListening() }
                 } label: {
-                    Label(voice.isListening ? "Listening — tap to stop" : "Say it instead",
+                    Label(voice.isListening ? "Listening, tap to stop" : "Say it instead",
                           systemImage: voice.isListening ? "stop.circle.fill" : "mic.fill")
                         .appFont(12.5, weight: .medium)
                 }
@@ -645,10 +643,10 @@ struct AddSheet: View {
         if kind == .expense, !repeats {
             Toggle(isOn: $belowTheLine) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("A one-off — don't count it").appFont(13.5, weight: .semibold)
+                    Text("Don't count this one").appFont(13.5, weight: .semibold)
                     Text(belowTheLine
                          ? "Stays in your log and your export, but out of this month's spending, the streak and the forecast."
-                         : "For things that were never part of the plan — a flight, a laptop, a deposit.")
+                         : "For things that were never part of the plan, like a flight, a laptop or a deposit.")
                         .appFont(11.5).foregroundStyle(Palette.sub)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -679,7 +677,7 @@ struct AddSheet: View {
                     Text("This repeats every month").appFont(13.5, weight: .semibold)
                     Text(repeats
                          ? "Logged now, then posts itself on the \(Recurring.ordinal(repeatDay)) of every month after this one. Change or stop it under Repeating."
-                         : "For rent, a subscription or a payday — anything that lands on the same day each month.")
+                         : "For rent, a subscription, a payday or anything else that lands on the same day each month.")
                         .appFont(11.5).foregroundStyle(Palette.sub)
                         .fixedSize(horizontal: false, vertical: true)
                 }

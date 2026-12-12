@@ -15,7 +15,7 @@ struct WinsSheet: View {
     var body: some View {
         let wins = model.wins
         Page(title: "Wins",
-             subtitle: "\(model.wins.earned.count) of \(Fmt.count(model.wins.badges.count, "badge")) earned",
+             subtitle: "\(model.wins.earned.count) of \(model.wins.badges.count) badges earned",
              displayMode: .inline) {
             VStack(alignment: .leading, spacing: Space.lg) {
                 VStack(alignment: .leading, spacing: Space.xs) {
@@ -125,7 +125,8 @@ private struct BadgeRow: View {
     }
 
     private var spoken: String {
-        var parts = ["\(badge.title), \(isNew ? "newly earned" : badge.isEarned ? "earned" : "locked")",
+        let state = isNew ? String(localized: "newly earned") : badge.isEarned ? String(localized: "earned") : String(localized: "locked")
+        var parts = [String(localized: "\(badge.title), \(state)"),
                      badge.detail]
         if let progress { parts.append(progress.label) }
         return parts.joined(separator: ". ")
@@ -148,12 +149,15 @@ struct StreakCard: View {
     /// allowance above zero to count anything at all.
     private var detail: String {
         guard hasPlan else {
-            return "A streak counts days spent inside your daily allowance. Set some limits and there'll be one to stay inside."
+            return String(localized: "A streak counts days spent inside your daily allowance. Set some limits and there'll be one to stay inside.")
         }
-        let now = streak > 0
-            ? "Inside \(Fmt.money(allowance)) a day."
-            : "Stay under \(Fmt.money(allowance)) today to start one."
-        return best > streak ? now + " Your best run so far is \(Fmt.count(best, "day"))." : now
+        let money = Fmt.money(allowance)
+        switch (streak > 0, best > streak) {
+        case (true, false):  return String(localized: "Inside \(money) a day.")
+        case (false, false): return String(localized: "Stay under \(money) today to start one.")
+        case (true, true):   return String(localized: "Inside \(money) a day. Your best run so far is \(best) days.")
+        case (false, true):  return String(localized: "Stay under \(money) today to start one. Your best run so far is \(best) days.")
+        }
     }
 
     var body: some View {

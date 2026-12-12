@@ -15,12 +15,14 @@ struct AskSheet: View {
     @State private var missed = false
     @FocusState private var focused: Bool
 
+    /// Translations of these have to use words `QueryLexicon` knows, and the
+    /// translated category names, or tapping one would be misunderstood.
     private static let examples = [
-        "How much can I spend on coffee this week?",
-        "How much did I spend on food this month?",
-        "What's left on Fun & Misc?",
-        "Who spent the most this month?",
-        "How much did we spend last month?",
+        String(localized: "How much can I spend on coffee this week?", comment: "Example question. Must use the words in QueryLexicon.swift"),
+        String(localized: "How much did I spend on food this month?", comment: "Example question. 'food' must be the first word of the translated 'Food & Drink' category"),
+        String(localized: "What's left on Fun & Misc?", comment: "Example question. Must use the translated 'Fun & Misc' category name"),
+        String(localized: "Who spent the most this month?", comment: "Example question. Must use the words in QueryLexicon.swift"),
+        String(localized: "How much did we spend last month?", comment: "Example question. Must use the words in QueryLexicon.swift"),
     ]
 
     var body: some View {
@@ -98,7 +100,7 @@ struct AskSheet: View {
                     Text("I didn't follow that one")
                         .appFont(14, weight: .medium)
                 }
-                Text("I can answer questions about totals, what's left, and who spent what — over today, this week, this month or last month. Try one of these:")
+                Text("I can answer questions about totals, what's left, and who spent what, for today, this week, this month or last month. Try one of these:")
                     .appFont(12.5).foregroundStyle(Palette.sub)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -108,7 +110,7 @@ struct AskSheet: View {
 
     private var examplesList: some View { exampleRows(title: "Try asking") }
 
-    private func exampleRows(title: String?) -> some View {
+    private func exampleRows(title: LocalizedStringResource?) -> some View {
         RowGroup(title: title) {
             ForEach(Self.examples, id: \.self) { example in
                 Button {

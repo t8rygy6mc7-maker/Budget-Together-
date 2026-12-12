@@ -144,8 +144,9 @@ struct HomeView: View {
         HStack(spacing: 6) {
             Image(systemName: "calendar.day.timeline.left")
                 .appFont(10, weight: .semibold)
-            Text("About \(Fmt.money(allowance)) to see out the week"
-               + (spent > 0 ? " — \(Fmt.money(spent)) gone so far" : ""))
+            Text(spent > 0
+                 ? "About \(Fmt.money(allowance)) to see out the week, \(Fmt.money(spent)) gone so far"
+                 : "About \(Fmt.money(allowance)) to see out the week")
                 .appFont(11.5, weight: .medium)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -164,8 +165,8 @@ struct HomeView: View {
         if model.month.belowTheLine > 0 {
             Button { model.tab = .log } label: {
                 RowLabel(symbol: "minus.diamond.fill", color: Palette.moodJoy,
-                         title: Text("\(Fmt.money(model.month.belowTheLine)) in one-offs"),
-                         subtitle: Text("^[\(model.month.belowTheLineCount) thing](inflect: true) you set aside — not counted above"))
+                         title: Text("\(Fmt.money(model.month.belowTheLine)) set aside"),
+                         subtitle: Text("^[\(model.month.belowTheLineCount) thing](inflect: true) left out of the figures above"))
             }
             .buttonStyle(.row)
         }
@@ -193,7 +194,7 @@ struct HomeView: View {
                                         ? "Change them whenever they stop fitting."
                                         : model.canSuggestPlan
                                         ? "There's enough here now to suggest some."
-                                        : "Optional — tracking works fine without them."))
+                                        : "Optional. Tracking works fine without them."))
             }
             .buttonStyle(.row)
         }
@@ -205,8 +206,8 @@ struct HomeView: View {
         return NavigationLink(value: Route.challenges) {
             RowLabel(symbol: running?.isBroken == true ? "xmark.circle.fill" : "flag.fill",
                      color: running?.isBroken == true ? Palette.over : Palette.moodSocial,
-                     title: Text(running?.challenge.title ?? "Take on a challenge"),
-                     subtitle: Text(running?.detail ?? "No-Spend Weekend and others, together"))
+                     title: running.map { Text($0.challenge.displayTitle) } ?? Text("Take on a challenge"),
+                     subtitle: running.map { Text($0.detail) } ?? Text("No Spend Weekend and others, together"))
         }
         .buttonStyle(.row)
     }
@@ -365,7 +366,7 @@ struct HomeView: View {
             Image(systemName: "target")
                 .appFont(9.5, weight: .bold)
             Text(short
-                 ? "\(Fmt.money(model.promisedToGoals)) a month is promised to goals — more than is left"
+                 ? "\(Fmt.money(model.promisedToGoals)) a month is promised to goals, more than is left"
                  : "\(Fmt.money(model.promisedToGoals)) of this is promised to goals, leaving \(Fmt.money(model.leftAfterGoals))")
                 .appFont(11)
                 .fixedSize(horizontal: false, vertical: true)
@@ -405,11 +406,11 @@ struct HomeView: View {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
                     Text(Fmt.money(model.spent)).mono(34)
-                    changeBadge
+                    changeBadge()
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Fmt.money(model.spent)).mono(34)
-                    changeBadge
+                    changeBadge(wraps: true)
                 }
             }
 
@@ -431,24 +432,37 @@ struct HomeView: View {
         .card()
     }
 
+    /// `wraps` is for the stacked fallback. Held to one line there, at the
+    /// accessibility sizes "16% vs November" came out wider than the card and
+    /// pushed the whole card, and every category row in it, off the right edge.
     @ViewBuilder
-    private var changeBadge: some View {
+    private func changeBadge(wraps: Bool = false) -> some View {
         if let change = model.monthOverMonth {
-            HStack(spacing: 3) {
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Image(systemName: change.isDown ? "arrow.down.right" : "arrow.up.right")
                     .appFont(11, weight: .bold)
                 Text("\(change.percent)% vs \(model.previousMonthName)")
                     .appFont(12, weight: .semibold)
-                    .lineLimit(1)
+                    .lineLimit(wraps ? nil : 1)
+                    .fixedSize(horizontal: false, vertical: wraps)
             }
-            .fixedSize()
+            .fixedSize(horizontal: !wraps, vertical: false)
             .foregroundStyle(change.isDown ? Palette.teal : Palette.over)
             // The badge is short to sit beside the total; the spoken
             // form can afford to say what it's actually comparing.
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(change.percent)% \(change.isDown ? "less" : "more") than "
-                + (model.isCurrentMonth ? "by this point in \(model.previousMonthName)"
-                                        : model.previousMonthName))
+            .accessibilityLabel(changeSpoken(change))
+        }
+    }
+
+    /// The spoken form of the month-over-month badge.
+    private func changeSpoken(_ change: (percent: Int, isDown: Bool)) -> Text {
+        let month = model.previousMonthName
+        switch (change.isDown, model.isCurrentMonth) {
+        case (true, true):   return Text("\(change.percent)% less than by this point in \(month)")
+        case (false, true):  return Text("\(change.percent)% more than by this point in \(month)")
+        case (true, false):  return Text("\(change.percent)% less than \(month)")
+        case (false, false): return Text("\(change.percent)% more than \(month)")
         }
     }
 
@@ -599,6 +613,7 @@ struct HomeView: View {
 /// and now sits next to a figure that says what it means.
 struct SpendBreakdown: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Rows before the tail is folded into one line. Four is a glance; the
     /// whole list is one tap away.
@@ -632,8 +647,7 @@ struct SpendBreakdown: View {
                     // silence.
                     if !rest.isEmpty {
                         let tail = rest.reduce(0) { $0 + $1.total }
-                        row(label: Fmt.count(rest.count, "more category",
-                                             plural: "more categories"),
+                        row(label: String(localized: "\(rest.count) more categories"),
                             color: Palette.sub, amount: tail, share: tail / spent * 100) {
                             IconTile(symbol: "ellipsis", color: Palette.sub, fill: Palette.chip)
                         }
@@ -657,7 +671,10 @@ struct SpendBreakdown: View {
             VStack(alignment: .leading, spacing: Space.xs) {
                 AdaptiveRow {
                     icon()
-                    Text(label).appFont(13, weight: .medium).lineLimit(1)
+                    // Wraps at the accessibility sizes rather than cutting
+                    // "Food & Drink" to "Food & D…" beside its tile.
+                    Text(label).appFont(13, weight: .medium)
+                        .lineLimit(typeSize.prefersStackedLayout ? 3 : 1)
                 } figures: {
                     Text(Fmt.money(amount)).mono(13)
                     Text(Fmt.share(share))
@@ -673,8 +690,7 @@ struct SpendBreakdown: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label), \(Fmt.money(amount)), "
-                          + "\(Fmt.share(share, spoken: true)) of spending")
+        .accessibilityLabel(Text("\(label), \(Fmt.money(amount)), \(Fmt.share(share, spoken: true)) of spending"))
         .accessibilityHint("Opens the spending charts")
     }
 

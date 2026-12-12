@@ -98,8 +98,8 @@ struct RuleSuggestionEngine: SuggestionEngine {
             let cut = worst.projected * 0.2
             out.append(Suggestion(
                 id: "cut-\(worst.bucket.id)",
-                title: "Trim \(worst.bucket.label) by a fifth",
-                detail: "It's tracking to \(Fmt.money(worst.projected)) against a \(Fmt.money(worst.cap)) limit. Spending 20% less from here saves about \(Fmt.money(cut)) and brings the month back to \(Fmt.money(input.forecast.projected - cut)).",
+                title: String(localized: "Trim \(worst.bucket.label) by a fifth"),
+                detail: String(localized: "It's tracking to \(Fmt.money(worst.projected)) against a \(Fmt.money(worst.cap)) limit. Spending 20% less from here saves about \(Fmt.money(cut)) and brings the month back to \(Fmt.money(input.forecast.projected - cut))."),
                 symbol: "scissors",
                 weight: .nudge
             ))
@@ -110,8 +110,8 @@ struct RuleSuggestionEngine: SuggestionEngine {
             let short = input.savingsCap - input.savingsSpent
             out.append(Suggestion(
                 id: "savings",
-                title: "Savings is \(Fmt.money(short)) short",
-                detail: "\(Fmt.count(input.daysLeft, "day")) left to move it across and finish the month on plan.",
+                title: String(localized: "Savings is \(Fmt.money(short)) short"),
+                detail: String(localized: "\(input.daysLeft) days left to move it across and finish the month on plan."),
                 symbol: "banknote.fill",
                 weight: .nudge
             ))
@@ -121,8 +121,8 @@ struct RuleSuggestionEngine: SuggestionEngine {
         if let mood = input.moods.first, mood.mood.isWorthNoticing, mood.count >= 3 {
             out.append(Suggestion(
                 id: "mood-\(mood.mood.rawValue)",
-                title: "\(mood.mood.label) is your biggest tagged driver",
-                detail: "\(Fmt.money(mood.total)) across \(Fmt.count(mood.count, "buy", plural: "buys")). Worth a pause before the next one — that's the money most likely to be regretted.",
+                title: String(localized: "\(mood.mood.label) is your biggest tagged driver"),
+                detail: String(localized: "\(Fmt.money(mood.total)) across \(mood.count) buys. Worth a pause before the next one, since that's the money most likely to be regretted."),
                 symbol: mood.mood.symbol,
                 weight: .nudge
             ))
@@ -131,8 +131,8 @@ struct RuleSuggestionEngine: SuggestionEngine {
         if input.forecast.isReliable, !input.forecast.isOverPlan {
             out.append(Suggestion(
                 id: "on-track",
-                title: "On track to finish \(Fmt.money(input.forecast.underBy)) under",
-                detail: "At the current rate the month lands at \(Fmt.money(input.forecast.projected)) against a \(Fmt.money(input.forecast.plan)) plan.",
+                title: String(localized: "On track to finish \(Fmt.money(input.forecast.underBy)) under"),
+                detail: String(localized: "At the current rate the month lands at \(Fmt.money(input.forecast.projected)) against a \(Fmt.money(input.forecast.plan)) plan."),
                 symbol: "checkmark.circle.fill",
                 weight: .win
             ))

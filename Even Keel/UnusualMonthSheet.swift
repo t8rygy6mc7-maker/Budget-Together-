@@ -21,15 +21,16 @@ struct UnusualMonthSheet: View {
 
     /// Common enough to be worth a tap rather than a sentence.
     private static let presets = [
-        "Moved house", "Wedding", "Holiday", "Medical bills",
-        "New baby", "Car trouble", "One-off big purchase",
+        String(localized: "Moved house"), String(localized: "Wedding"),
+        String(localized: "Holiday"), String(localized: "Medical bills"),
+        String(localized: "New baby"), String(localized: "Car trouble"),
+        String(localized: "A big purchase"),
     ]
 
     var body: some View {
         ModalPage(title: "About \(model.monthTitle)", detents: [.medium, .large]) {
             VStack(alignment: .leading, spacing: Space.md) {
-                Text("Everything stays in your log and your totals. It just stops "
-                   + "counting toward streaks and averages.")
+                Text("Everything stays in your log and your totals. It just stops counting toward streaks and averages.")
                     .appFont(12.5)
                     .foregroundStyle(Palette.sub)
                     .fixedSize(horizontal: false, vertical: true)
@@ -114,7 +115,7 @@ struct UnusualMonthSheet: View {
             }
             .padding(.top, Space.xs)
 
-            Text("You can undo this any time — nothing is deleted either way.")
+            Text("You can undo this any time. Nothing is deleted either way.")
                 .appFont(11.5)
                 .foregroundStyle(Palette.muted)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -145,7 +146,7 @@ struct SuggestedPlanCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Ready to set some limits?")
                         .appFont(14, weight: .medium)
-                    Text("Based on what you've actually been spending — about \(Fmt.money(total)) a month.")
+                    Text("Based on what you've actually been spending, about \(Fmt.money(total)) a month.")
                         .appFont(11.5).foregroundStyle(Palette.sub)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -176,7 +177,7 @@ struct SuggestedPlanCard: View {
                 }
             }
 
-            Text("Nothing's locked in — every one of them is a tap away from changing.")
+            Text("Nothing's locked in. Every one of them is a tap away from changing.")
                 .appFont(11)
                 .foregroundStyle(Palette.muted)
                 .fixedSize(horizontal: false, vertical: true)

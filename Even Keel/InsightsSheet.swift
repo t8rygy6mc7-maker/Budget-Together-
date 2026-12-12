@@ -39,7 +39,7 @@ struct InsightsSheet: View {
             }
         } else {
             RowGroup(title: "Repeating charges",
-                     footer: "The app can see what repeats, not whether you still use it — that part's your call.") {
+                     footer: "The app can see what repeats, not whether you still use it. That part's your call.") {
                 ForEach(found) { item in
                     let bucket = Bucket.named(item.bucket)
                     RowLabel(bucket: bucket, title: Text(item.place),
@@ -54,10 +54,11 @@ struct InsightsSheet: View {
 
     private func subtitle(for item: DetectedSubscription) -> String {
         if item.looksLapsed {
-            return "Nothing for \(Fmt.count(item.daysSinceLast, "day")) — stopped, or worth checking?"
+            return String(localized: "Nothing for \(item.daysSinceLast) days. Stopped, or worth checking?")
         }
-        let tracked = item.isTracked ? "tracked" : "not set up as repeating"
-        return "Seen \(Fmt.count(item.occurrences, "time")) · \(tracked)"
+        return item.isTracked
+            ? String(localized: "Seen \(item.occurrences) times · tracked")
+            : String(localized: "Seen \(item.occurrences) times · not set up as repeating")
     }
 }
 
@@ -90,10 +91,9 @@ struct ForecastCard: View {
                                                       : AnyShapeStyle(Palette.tealGradient),
                             height: 8)
 
-                Text(verbatim: "Against a \(Fmt.money(forecast.plan)) plan, from \(Fmt.count(forecast.daysElapsed, "day")) of spending"
-                     + (forecast.billsToCome > 0
-                        ? " plus \(Fmt.money(forecast.billsToCome)) of bills still due."
-                        : "."))
+                Text(forecast.billsToCome > 0
+                     ? "Against a \(Fmt.money(forecast.plan)) plan, from \(forecast.daysElapsed) days of spending plus \(Fmt.money(forecast.billsToCome)) of bills still due."
+                     : "Against a \(Fmt.money(forecast.plan)) plan, from \(forecast.daysElapsed) days of spending.")
                     .appFont(11.5).foregroundStyle(Palette.sub)
                     .fixedSize(horizontal: false, vertical: true)
             }

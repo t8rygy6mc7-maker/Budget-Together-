@@ -50,9 +50,7 @@ struct MoveMoneySheet: View {
                     EmptyState(
                         symbol: "tray",
                         title: "Nothing spare to move",
-                        message: "Every other category is already spent up to its limit. "
-                               + "Raising the limit on \(destination.label) directly might be the "
-                               + "more honest fix this month."
+                        message: "Every other category is already spent up to its limit. Raising the limit on \(destination.label) directly might be the more honest fix this month."
                     )
                 } else {
                     amountField
@@ -125,11 +123,10 @@ struct MoveMoneySheet: View {
 
         Group {
             if overdrawn, let source {
-                Text("That's more than \(Bucket.named(source).label) has spare "
-                   + "(\(Fmt.money(model.movableAmount(from: source)))).")
+                Text("That's more than \(Bucket.named(source).label) has spare (\(Fmt.money(model.movableAmount(from: source)))).")
                     .foregroundStyle(Palette.over)
             } else {
-                Text("Your plan total doesn't change — this just moves room between categories.")
+                Text("Your plan total doesn't change. This just moves room between categories.")
                     .foregroundStyle(Palette.muted)
             }
         }

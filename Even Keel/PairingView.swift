@@ -26,7 +26,7 @@ import SwiftUI
 
 struct PairingView: View {
     @EnvironmentObject var model: AppModel
-    @State private var name = "Together"
+    @State private var name = String(localized: "Together", comment: "Default budget name")
     @State private var yourName = ""
     @State private var monthlyTotal = ""
     @State private var showBudgetField = false
@@ -38,11 +38,9 @@ struct PairingView: View {
     /// commitment the user has to get right.
     private var planNote: String {
         guard let total = Fmt.amount(from: monthlyTotal) else {
-            return "Leave this blank and the app just tracks what you spend. "
-                 + "Once it's seen a few weeks, it'll offer limits based on that."
+            return String(localized: "Leave this blank and the app just tracks what you spend. Once it's seen a few weeks, it'll offer limits based on that.")
         }
-        return "We'll split \(Fmt.money(total)) across the categories to start. "
-             + "Change any of it later."
+        return String(localized: "We'll split \(Fmt.money(total)) across the categories to start. Change any of it later.")
     }
 
     var body: some View {
@@ -62,8 +60,7 @@ struct PairingView: View {
                     .appFont(28, weight: .bold)
                     .foregroundStyle(Palette.text)
                     .padding(.bottom, Space.xs)
-                Text("One budget, however many of you there are. Add everyone who spends "
-                   + "from it — entries stay in sync on every phone through iCloud.")
+                Text("One budget, however many of you there are. Add everyone who spends from it. Entries stay in sync on every phone through iCloud.")
                     .appFont(13)
                     .foregroundStyle(Palette.sub)
                     .fixedSize(horizontal: false, vertical: true)
@@ -97,15 +94,15 @@ struct PairingView: View {
             promise("lock.fill", "No bank login, ever",
                     "You type in what you spend. There's nothing to connect and nothing to leak.")
             promise("iphone", "It lives on your phone",
-                    "Entries reach your other devices, and anyone you invite, through iCloud. They don't come to us — there is no us.")
+                    "Entries reach your other devices, and anyone you invite, through iCloud. They don't come to us. There is no us.")
             promise("eye.slash.fill", "Nobody's watching",
-                    "No ads, no tracking, no credit score. Anything you mark private stays yours — nobody else in the budget can see it.")
+                    "No ads, no tracking, no credit score. Anything you mark private stays yours. Nobody else in the budget can see it.")
         }
         .padding(Space.md)
         .card()
     }
 
-    private func promise(_ symbol: String, _ title: String, _ detail: String) -> some View {
+    private func promise(_ symbol: String, _ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: Space.sm) {
             IconTile(symbol: symbol, color: Palette.teal)
             VStack(alignment: .leading, spacing: 2) {
@@ -200,8 +197,7 @@ struct PairingView: View {
                 .buttonStyle(.plain)
                 .padding(.top, 2)
 
-                Text("You don't need one to start. Log a few things first and the app "
-                   + "will suggest limits from what you actually spend.")
+                Text("You don't need one to start. Log a few things first and the app will suggest limits from what you actually spend.")
                     .appFont(11.5)
                     .foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -221,7 +217,7 @@ struct PairingView: View {
 
     private var joinHint: some View {
         RowLabel(symbol: "link", color: Palette.purple, title: Text("Got an invite?"),
-                 subtitle: Text("Open the link they sent you — you'll join their budget automatically.")) {
+                 subtitle: Text("Open the link they sent you and you'll join their budget automatically.")) {
             EmptyView()
         }
         .accessibilityElement(children: .combine)

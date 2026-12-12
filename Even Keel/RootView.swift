@@ -128,8 +128,11 @@ struct RootView: View {
                                     set: { if !$0 { model.dismissSeatConflict() } })) {
             Button("OK", role: .cancel) { model.dismissSeatConflict() }
         } message: {
-            Text("\(model.seatConflict ?? "That name") is signed in on another "
-               + "phone. Pick a different one, or add yourself.")
+            if let name = model.seatConflict {
+                Text("\(name) is signed in on another phone. Pick a different one, or add yourself.")
+            } else {
+                Text("That name is signed in on another phone. Pick a different one, or add yourself.")
+            }
         }
         // Last, so a gate it puts up replaces the sheets and alerts above as
         // well as the screens. Inside the lock for the same reason they are.
@@ -495,7 +498,7 @@ struct EntryRow: View {
                     Image(systemName: "minus.diamond.fill")
                         .appFont(9, weight: .semibold)
                         .foregroundStyle(Palette.moodJoy)
-                        .accessibilityLabel("One-off, not counted against the budget")
+                        .accessibilityLabel("Set aside, not counted against the budget")
                 }
                 if entry.hasNote, !showsSocial {
                     Image(systemName: "text.bubble.fill")

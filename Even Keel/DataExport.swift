@@ -27,7 +27,7 @@ enum DataExport {
     /// One row per transaction, newest first, with the category resolved to its
     /// current name so the file is readable without the app to decode ids.
     static func csv(entries: [Entry], memberName: (String) -> String) -> String {
-        var out = "Date,Amount,Direction,Category,Where,Who,Mood,Note,One-off,Private\n"
+        var out = "Date,Amount,Direction,Category,Where,Who,Mood,Note,Set aside,Private\n"
         for entry in entries {
             let bucket = Bucket.named(entry.bucket)
             let fields = [

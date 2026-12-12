@@ -27,12 +27,10 @@ struct GoalsSheet: View {
     }
 
     var body: some View {
-        Page(title: "Saving for", subtitle: Fmt.count(model.goals.count, "goal"), displayMode: .inline) {
+        Page(title: "Saving for", subtitle: "\(model.goals.count) goals", displayMode: .inline) {
             VStack(alignment: .leading, spacing: Space.md) {
                 if model.goals.isEmpty {
-                    Text("An emergency fund, a deposit, a trip — put a number on "
-                       + "it and you'll see how far along you are and what it "
-                       + "takes each month to get there.")
+                    Text("An emergency fund, a deposit, a trip: put a number on it and you'll see how far along you are and what it takes each month to get there.")
                         .appFont(13)
                         .foregroundStyle(Palette.muted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -45,8 +43,7 @@ struct GoalsSheet: View {
                     }
                 }
 
-                Text("Nothing here is read from a bank. What's put by is whatever "
-                   + "you've told the app you've put by.")
+                Text("Nothing here is read from a bank. What's put by is whatever you've told the app you've put by.")
                     .appFont(11.5)
                     .foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -83,9 +80,9 @@ struct GoalsSheet: View {
                 // string is concatenated before it reaches `Text`, so it
                 // arrives as a plain `String` and the markup would render
                 // verbatim. See the note on `Fmt.count`.
-                Text("of \(Fmt.money(target)) across \(Fmt.count(model.goals.count, "goal"))"
-                   + (model.monthlyGoalContributions > 0
-                      ? " · \(Fmt.money(model.monthlyGoalContributions)) a month" : ""))
+                Text(model.monthlyGoalContributions > 0
+                     ? "of \(Fmt.money(target)) across \(model.goals.count) goals · \(Fmt.money(model.monthlyGoalContributions)) a month"
+                     : "of \(Fmt.money(target)) across \(model.goals.count) goals")
                     .appFont(12).foregroundStyle(Palette.sub)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -142,7 +139,7 @@ struct GoalsSheet: View {
 
             HStack(spacing: 4) {
                 if goal.isComplete {
-                    Text("Done — \(Fmt.money(goal.saved)) saved")
+                    Text("Done, \(Fmt.money(goal.saved)) saved")
                         .appFont(11.5, weight: .semibold)
                         .foregroundStyle(Palette.green)
                 } else {
@@ -216,7 +213,7 @@ struct TopUpSheet: View {
                             .foregroundStyle(after >= goal.target && goal.target > 0
                                              ? Palette.green : Palette.teal)
                         Text(after >= goal.target && goal.target > 0
-                             ? "That finishes it — \(Fmt.money(after)) saved"
+                             ? "That finishes it, \(Fmt.money(after)) saved"
                              : "\(Fmt.money(after)) put by, \(Fmt.money(max(0, goal.target - after))) to go")
                             .appFont(13, weight: .medium)
                             .fixedSize(horizontal: false, vertical: true)
@@ -226,8 +223,7 @@ struct TopUpSheet: View {
                     .card()
                 }
 
-                Text("This records what you've set aside. It doesn't move any "
-                   + "money, and it isn't logged as spending.")
+                Text("This records what you've set aside. It doesn't move any money, and it isn't logged as spending.")
                     .appFont(11.5)
                     .foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -344,7 +340,7 @@ struct GoalForm: View {
                     Text("Want it by a date").appFont(13.5, weight: .medium)
                     Text(hasDeadline
                          ? "You'll see what has to go in each month."
-                         : "Optional — leave it off if there's no rush.")
+                         : "Optional. Leave it off if there's no rush.")
                         .appFont(11.5).foregroundStyle(Palette.sub)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -412,11 +408,10 @@ struct GoalForm: View {
               let needed = preview.requiredMonthly(from: Date()),
               needed > preview.monthlyContribution
         else { return nil }
-        return "\(Fmt.money(preview.monthlyContribution)) a month is "
-             + "\(Fmt.money(needed - preview.monthlyContribution)) short of that."
+        return String(localized: "\(Fmt.money(preview.monthlyContribution)) a month is \(Fmt.money(needed - preview.monthlyContribution)) short of that.")
     }
 
-    private func field(_ title: String, text: Binding<String>, prompt: String) -> some View {
+    private func field(_ title: LocalizedStringKey, text: Binding<String>, prompt: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title).appFont(12, weight: .medium).foregroundStyle(Palette.sub)
             TextField("", text: text,
@@ -429,7 +424,7 @@ struct GoalForm: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func money(_ title: String, text: Binding<String>) -> some View {
+    private func money(_ title: LocalizedStringKey, text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title).appFont(12, weight: .medium).foregroundStyle(Palette.sub)
             HStack(spacing: 2) {

@@ -55,6 +55,22 @@ struct Member: Identifiable, Hashable {
     /// Whether somebody's phone is actually behind this name.
     var isClaimed: Bool { !(userRecordName ?? "").isEmpty }
 
+    /// The placeholder name for whoever set the budget up. Stored in English so
+    /// a partner reading in another language sees theirs, and shown in the
+    /// reader's own language.
+    static let placeholderName = "You"
+    static var localPlaceholderName: String { String(localized: "You", comment: "Default name for the person who set the budget up") }
+
+    /// Stored name → the name to show.
+    static func displayName(stored: String) -> String {
+        stored == placeholderName ? localPlaceholderName : stored
+    }
+
+    /// Shown name → the name to store.
+    static func storedName(_ shown: String) -> String {
+        shown == localPlaceholderName ? placeholderName : shown
+    }
+
     private var style: MemberStyle {
         id.isEmpty ? MemberStyle.unknown : MemberStyle.at(colorIndex)
     }
@@ -86,7 +102,7 @@ struct MemberTotal: Identifiable {
 enum EntryKind: String, CaseIterable, Hashable {
     case expense, income
 
-    var label: String { self == .income ? "Income" : "Spending" }
+    var label: String { self == .income ? String(localized: "Income") : String(localized: "Spending") }
     /// Prefix for an amount, so a row's direction survives without colour.
     var sign: String { self == .income ? "+" : "" }
     var color: Color { self == .income ? Palette.green : Palette.text }
@@ -103,12 +119,12 @@ enum Mood: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .joy:     "Joy"
-        case .stress:  "Stress"
-        case .boredom: "Boredom"
-        case .routine: "Routine"
-        case .social:  "Social"
-        case .regret:  "Regret"
+        case .joy:     String(localized: "Joy", comment: "How a purchase felt")
+        case .stress:  String(localized: "Stress", comment: "How a purchase felt")
+        case .boredom: String(localized: "Boredom", comment: "How a purchase felt")
+        case .routine: String(localized: "Routine", comment: "How a purchase felt")
+        case .social:  String(localized: "Social", comment: "How a purchase felt")
+        case .regret:  String(localized: "Regret", comment: "How a purchase felt")
         }
     }
 
@@ -158,12 +174,12 @@ enum Cadence: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var label: String { self == .fixed ? "A fixed bill" : "Varies" }
+    var label: String { self == .fixed ? String(localized: "A fixed bill") : String(localized: "Varies") }
 
     var detail: String {
         switch self {
-        case .fixed:    "Same every month — rent, a subscription, a transfer to savings."
-        case .variable: "Changes month to month — the day-to-day spending."
+        case .fixed:    String(localized: "Same every month, like rent, a subscription or a transfer to savings.")
+        case .variable: String(localized: "Changes month to month, like everyday spending.")
         }
     }
 
@@ -174,7 +190,12 @@ enum Cadence: String, CaseIterable, Identifiable {
 
 struct Bucket: Identifiable, Equatable {
     let id: String
+    /// What the reader sees: a built-in still wearing its shipped name is shown
+    /// in their own language; anything renamed is shown exactly as typed.
     let label: String
+    /// What is saved and shared. Built-in names are kept in English here, so a
+    /// partner reading in another language still sees theirs.
+    let storedLabel: String
     let symbol: String
     /// Resolved when the category is built, not per read — `Color(hex:)` runs a
     /// `Scanner`, which is far too expensive to repeat on every SwiftUI body
@@ -210,11 +231,16 @@ struct Bucket: Identifiable, Equatable {
          isHidden: Bool = false, isBuiltIn: Bool = true, sortOrder: Int = 0) {
         let color = Color(dark: hex, light: light)
         self.id = id
-        self.label = label
+        let shipped = isBuiltIn ? Bucket.shippedNames[id] : nil
+        // Saving a built-in under its translated name keeps the English one,
+        // so the name keeps following each reader's language.
+        let stored = shipped.flatMap { $0.local == label ? $0.english : nil } ?? label
+        self.storedLabel = stored
+        self.label = shipped.flatMap { $0.english == stored ? $0.local : nil } ?? stored
         self.symbol = symbol
         self.color = color
         self.tint = color.opacity(0.16)
-        self.short = String(label.split(separator: " ").first ?? "")
+        self.short = String(self.label.split(separator: " ").first ?? "")
         self.cadence = cadence
         self.kind = kind
         self.isHidden = isHidden
@@ -225,7 +251,7 @@ struct Bucket: Identifiable, Equatable {
     }
 
     static func == (a: Bucket, b: Bucket) -> Bool {
-        a.id == b.id && a.label == b.label && a.symbol == b.symbol
+        a.id == b.id && a.storedLabel == b.storedLabel && a.symbol == b.symbol
             && a.hex == b.hex && a.lightHex == b.lightHex && a.cadence == b.cadence
             && a.kind == b.kind && a.isHidden == b.isHidden && a.sortOrder == b.sortOrder
     }
@@ -239,6 +265,23 @@ extension Bucket {
     /// then on, so nothing outside this array should assume they still say what
     /// they say here. Their ids are permanent, though — every stored entry,
     /// cap, recurring item and challenge refers to a category by id.
+    /// The names the built-ins ship with: English as stored, and the reader's own.
+    static let shippedNames: [String: (english: String, local: String)] = [
+        "housing":   ("Housing", String(localized: "Housing", comment: "Category name")),
+        "food":      ("Food & Drink", String(localized: "Food & Drink", comment: "Category name")),
+        "transport": ("Transport", String(localized: "Transport", comment: "Category name")),
+        "fun":       ("Fun & Misc", String(localized: "Fun & Misc", comment: "Category name")),
+        "shopping":  ("Shopping", String(localized: "Shopping", comment: "Category name")),
+        "personal":  ("Health", String(localized: "Health", comment: "Category name")),
+        "subs":      ("Subscriptions", String(localized: "Subscriptions", comment: "Category name")),
+        "savings":   ("Savings", String(localized: "Savings", comment: "Category name")),
+        "salary":    ("Salary", String(localized: "Salary", comment: "Income category name")),
+        "dividends": ("Dividends", String(localized: "Dividends", comment: "Income category name")),
+        "gifts":     ("Gifts", String(localized: "Gifts", comment: "Income category name")),
+        "refunds":   ("Refunds", String(localized: "Refunds", comment: "Income category name")),
+        "other-in":  ("Other", String(localized: "Other", comment: "Income category name")),
+    ]
+
     static let builtInExpense: [Bucket] = [
         Bucket(id: "housing",   label: "Housing",       hex: "E86A4A", light: "BC3918", symbol: "house.fill", cadence: .fixed, sortOrder: 0),
         Bucket(id: "food",      label: "Food & Drink",  hex: "3FB984", light: "2B7E5A", symbol: "fork.knife", sortOrder: 1),
@@ -296,7 +339,7 @@ extension Bucket {
     static func named(_ id: String) -> Bucket { CategoryRegistry.bucket(id) ?? .unknown }
 
     /// Stand-in for an id with no category behind it.
-    static let unknown = Bucket(id: "", label: "Uncategorised", hex: "8892B0",
+    static let unknown = Bucket(id: "", label: String(localized: "Uncategorised"), hex: "8892B0",
                                 light: "626E93", symbol: "questionmark.circle.fill",
                                 isBuiltIn: false)
 
@@ -433,10 +476,10 @@ enum ReactionKind: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .heart:    "Love this"
-        case .thumbsUp: "Fair enough"
-        case .flame:    "Worth it"
-        case .smile:    "Made me smile"
+        case .heart:    String(localized: "Love this")
+        case .thumbsUp: String(localized: "Fair enough")
+        case .flame:    String(localized: "Worth it")
+        case .smile:    String(localized: "Made me smile")
         }
     }
 
@@ -498,6 +541,18 @@ struct Recurring: Identifiable, Hashable {
 
     /// "3rd" — a day of the month with its ordinal suffix.
     static func ordinal(_ day: Int) -> String {
+        // English spells its own suffixes below. Chinese, Japanese and Korean
+        // name a day of the month with a counter; everything else gets the
+        // system's ordinal ("5.", "5e", "5º").
+        let language = Bundle.main.preferredLocalizations.first ?? "en"
+        if language.hasPrefix("ja") || language.hasPrefix("zh") { return "\(day)日" }
+        if language.hasPrefix("ko") { return "\(day)일" }
+        if !language.hasPrefix("en") {
+            let f = NumberFormatter()
+            f.numberStyle = .ordinal
+            f.locale = Locale(identifier: language)
+            return f.string(from: NSNumber(value: day)) ?? "\(day)"
+        }
         let suffix: String
         switch day % 100 {
         case 11, 12, 13: suffix = "th"
@@ -519,7 +574,7 @@ struct Recurring: Identifiable, Hashable {
     }
 
     /// "3rd of each month"
-    var scheduleLabel: String { "\(Self.ordinal(dayOfMonth)) of each month" }
+    var scheduleLabel: String { String(localized: "\(Self.ordinal(dayOfMonth)) of each month") }
 
     /// Whether this is a bill due later in `monthKey` that hasn't posted yet:
     /// money still sitting in what's left of the plan, and already spoken for.
@@ -565,13 +620,10 @@ struct Loan: Identifiable, Hashable {
 
     var payoffLabel: String {
         guard let months = monthsToClear else {
-            return monthlyPayment > 0 ? "Payment doesn't cover the interest" : "No payment set"
+            return monthlyPayment > 0 ? String(localized: "Payment doesn't cover the interest")
+                                      : String(localized: "No payment set")
         }
-        if months < 12 { return Fmt.count(months, "month") + " to clear" }
-        let years = months / 12
-        let rest = months % 12
-        return rest == 0 ? Fmt.count(years, "year") + " to clear"
-                         : "\(years)y \(rest)m to clear"
+        return String(localized: "\(Fmt.span(months: months)) to clear")
     }
 }
 
@@ -656,21 +708,18 @@ struct Goal: Identifiable, Hashable {
     /// The one line under the name. Says the most useful true thing available,
     /// which depends on how much the user has actually told us.
     func paceLabel(on today: Date) -> String {
-        if isComplete { return "Reached" }
-        if target <= 0 { return "No target set" }
+        if isComplete { return String(localized: "Reached") }
+        if target <= 0 { return String(localized: "No target set") }
         if isOverdue(on: today) {
-            return "\(Fmt.money(remaining)) short, past \(Fmt.dayTitle(deadline))"
+            return String(localized: "\(Fmt.money(remaining)) short, past \(Fmt.dayTitle(deadline))")
         }
         if let needed = requiredMonthly(from: today), let months = monthsLeft(from: today) {
-            return "\(Fmt.money(needed)) a month for \(Fmt.count(months, "month"))"
+            return String(localized: "\(Fmt.money(needed)) a month for \(months) months")
         }
         if let months = monthsToTarget {
-            if months < 12 { return Fmt.count(months, "month") + " to go" }
-            let years = months / 12
-            let rest = months % 12
-            return rest == 0 ? Fmt.count(years, "year") + " to go" : "\(years)y \(rest)m to go"
+            return String(localized: "\(Fmt.span(months: months)) to go")
         }
-        return "\(Fmt.money(remaining)) to go"
+        return String(localized: "\(Fmt.money(remaining)) to go")
     }
 }
 
@@ -681,10 +730,10 @@ enum Tab: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .home:   "Home"
-        case .log:    "Log"
-        case .budget: "Budget"
-        case .stats:  "Stats"
+        case .home:   String(localized: "Home", comment: "Tab name")
+        case .log:    String(localized: "Log", comment: "Tab name")
+        case .budget: String(localized: "Budget", comment: "Tab name")
+        case .stats:  String(localized: "Stats", comment: "Tab name")
         }
     }
 

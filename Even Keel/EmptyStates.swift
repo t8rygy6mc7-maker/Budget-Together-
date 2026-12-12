@@ -11,9 +11,9 @@ import SwiftUI
 /// second line, and — where there's something useful to do — one button.
 struct EmptyState: View {
     let symbol: String
-    let title: String
-    let message: String
-    var actionTitle: String?
+    let title: LocalizedStringResource
+    let message: LocalizedStringResource
+    var actionTitle: LocalizedStringResource?
     var action: (() -> Void)?
 
     var body: some View {
@@ -60,8 +60,7 @@ struct EmptySpendPrompt: View {
         EmptyState(
             symbol: "sparkles",
             title: title,
-            message: "Add anything you spent today — a coffee counts. "
-                   + "Once there are a few, this fills in with where the money actually went.",
+            message: "Add anything you spent today. A coffee counts. Once there are a few, this fills in with where the money actually went.",
             actionTitle: "Add the first one",
             action: { model.isAddingEntry = true }
         )
@@ -69,7 +68,7 @@ struct EmptySpendPrompt: View {
 
     /// A payday on the 1st is something logged, so "Nothing logged yet" under
     /// it would be wrong — it's the spending that hasn't started.
-    private var title: String {
+    private var title: LocalizedStringResource {
         if !model.month.entries.isEmpty { return "No spending logged yet" }
         return model.members.count > 1 ? "Nothing logged yet" : "Let's start with one thing"
     }

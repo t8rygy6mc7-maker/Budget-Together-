@@ -100,7 +100,7 @@ final class AppLock: ObservableObject {
         isAuthenticating = true
         defer { isAuthenticating = false }
 
-        switch await Self.evaluate(reason: "Unlock your budget.") {
+        switch await Self.evaluate(reason: String(localized: "Unlock your budget.")) {
         case .success:
             failure = nil
             leftAt = nil
@@ -168,7 +168,7 @@ final class AppLock: ObservableObject {
         isAuthenticating = true
         defer { isAuthenticating = false }
 
-        switch await Self.evaluate(reason: "Confirm it's you, before locking this budget.") {
+        switch await Self.evaluate(reason: String(localized: "Confirm it's you, before locking this budget.")) {
         case .success:
             isEnabled = true
             defaults.set(true, forKey: Self.enabledKey)
@@ -223,15 +223,14 @@ final class AppLock: ObservableObject {
         let context = LAContext()
         _ = context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
         switch context.biometryType {
-        case .faceID:  return "Face ID"
-        case .touchID: return "Touch ID"
-        default:       return "your passcode"
+        case .faceID:  return String(localized: "Face ID")
+        case .touchID: return String(localized: "Touch ID")
+        default:       return String(localized: "your passcode")
         }
     }()
 
     private static let noPasscodeMessage =
-        "This iPhone has no passcode, so there's nothing to unlock with. "
-      + "Set one in iOS Settings and this becomes available."
+        String(localized: "This iPhone has no passcode, so there's nothing to unlock with. Set one in iOS Settings and this becomes available.")
 
     private enum Outcome {
         case success
@@ -257,15 +256,15 @@ final class AppLock: ObservableObject {
         // falls back to the passcode by itself.
         var probe: NSError?
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &probe) else {
-            return outcome(for: probe, fallback: "This iPhone can't verify it's you right now.")
+            return outcome(for: probe, fallback: String(localized: "This iPhone can't verify it's you right now."))
         }
 
         do {
             let passed = try await context.evaluatePolicy(.deviceOwnerAuthentication,
                                                           localizedReason: reason)
-            return passed ? .success : .failed("That didn't work. Try again.")
+            return passed ? .success : .failed(String(localized: "That didn't work. Try again."))
         } catch {
-            return outcome(for: error as NSError, fallback: "That didn't work. Try again.")
+            return outcome(for: error as NSError, fallback: String(localized: "That didn't work. Try again."))
         }
     }
 

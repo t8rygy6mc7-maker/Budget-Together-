@@ -60,11 +60,11 @@ final class VoiceAmountListener: ObservableObject {
         remainder = ""
 
         guard let recognizer, recognizer.supportsOnDeviceRecognition else {
-            state = .unavailable("This device can't transcribe speech without sending it away, so this is switched off.")
+            state = .unavailable(String(localized: "This device can't transcribe speech without sending it away, so this is switched off."))
             return
         }
         guard await requestPermissions() else {
-            state = .unavailable("Microphone and speech access are needed for this. You can turn them on in Settings.")
+            state = .unavailable(String(localized: "Microphone and speech access are needed for this. You can turn them on in Settings."))
             return
         }
 
@@ -73,7 +73,7 @@ final class VoiceAmountListener: ObservableObject {
             state = .listening
             Haptics.selected()
         } catch {
-            state = .unavailable("Couldn't start listening just now.")
+            state = .unavailable(String(localized: "Couldn't start listening just now."))
             teardown()
         }
     }

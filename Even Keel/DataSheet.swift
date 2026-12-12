@@ -33,7 +33,7 @@ struct DataSheet: View {
 
     /// Typed rather than tapped. A destructive-role button in a dialog is one
     /// stray tap away; a word you have to spell is not.
-    private static let phrase = "DELETE"
+    private static let phrase = String(localized: "DELETE", comment: "Typed in capitals to confirm deleting everything")
 
     var body: some View {
         Page(title: "Your data",
@@ -62,18 +62,15 @@ struct DataSheet: View {
                 .background(Palette.teal.opacity(0.16),
                             in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(Fmt.count(footprint.entries, "entry", plural: "entries")) across "
-                   + "\(Fmt.count(footprint.months, "month"))")
+                Text("\(String(localized: "\(footprint.entries) entries")) across \(String(localized: "\(footprint.months) months"))")
                     .appFont(13.5, weight: .semibold)
                 // This line used to say the data had never been sent anywhere,
                 // full stop. With iCloud mirroring that is simply untrue, and a
                 // false promise on the privacy screen is worse than no promise
                 // at all — so it now describes whichever is actually the case.
                 Text(model.cloudStatus.isLeavingTheDevice
-                     ? "No account to make, no server of ours, no analytics. Your "
-                     + "budget goes to your own iCloud and nowhere else."
-                     : "No account, no server, no analytics. Nothing here has ever "
-                     + "been sent anywhere.")
+                     ? "No account to make, no server of ours, no analytics. Your budget goes to your own iCloud and nowhere else."
+                     : "No account, no server, no analytics. Nothing here has ever been sent anywhere.")
                     .appFont(11.5).foregroundStyle(Palette.sub)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -131,10 +128,8 @@ struct DataSheet: View {
                         .appFont(13.5, weight: .semibold)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(lock.isEnabled
-                         ? "On. Asked at launch, and again after the app has "
-                         + "been away for a minute."
-                         : "Off. Anyone holding this phone unlocked can open "
-                         + "the app and read everything in it.")
+                         ? "On. Asked at launch, and again after the app has been away for a minute."
+                         : "Off. Anyone holding this phone unlocked can open the app and read everything in it.")
                         .appFont(11.5).foregroundStyle(Palette.sub)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -153,9 +148,7 @@ struct DataSheet: View {
             // The same instinct as the export note above: say what the thing
             // doesn't do, while it's being switched on, rather than let someone
             // infer a stronger promise from a lock icon.
-            Text("This is a door on the app, not a second lock on the data. It "
-               + "stops someone who picks up your unlocked phone. The file "
-               + "underneath is encrypted with your device passcode either way.")
+            Text("This is a door on the app, not a second lock on the data. It stops someone who picks up your unlocked phone. The file underneath is encrypted with your device passcode either way.")
                 .appFont(11)
                 .foregroundStyle(Palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -178,14 +171,12 @@ struct DataSheet: View {
 
             exportRow(
                 title: "Everything (JSON)",
-                detail: "A complete backup — categories, limits, people, templates, "
-                      + "the lot. Keep it somewhere safe.",
+                detail: "A complete backup: categories, limits, people, templates, the lot. Keep it somewhere safe.",
                 symbol: "curlybraces",
                 action: { file = model.exportJSON() }
             )
 
-            Text("Both are written to a temporary file and handed to the share "
-               + "sheet. Where they go from there is entirely your call.")
+            Text("Both are written to a temporary file and handed to the share sheet. Where they go from there is entirely your call.")
                 .appFont(11)
                 .foregroundStyle(Palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -208,9 +199,7 @@ struct DataSheet: View {
                     .appFont(10, weight: .semibold)
                     .foregroundStyle(Palette.moodJoy)
                     .padding(.top, 1)
-                Text("\(Fmt.count(count, "private entry", plural: "private entries")) "
-                   + "will be in the file, marked private. Nobody else has seen them "
-                   + "so far — sharing the file is the moment that changes.")
+                Text("\(count) private entries will be in the file, marked private. Nobody else has seen them so far. Sharing the file is the moment that changes.")
                     .appFont(11)
                     .foregroundStyle(Palette.sub)
                     .fixedSize(horizontal: false, vertical: true)
@@ -220,7 +209,7 @@ struct DataSheet: View {
         }
     }
 
-    private func exportRow(title: String, detail: String, symbol: String,
+    private func exportRow(title: LocalizedStringResource, detail: LocalizedStringResource, symbol: String,
                            action: @escaping () -> Void) -> some View {
         Button {
             Haptics.saved()
@@ -272,10 +261,8 @@ struct DataSheet: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Delete everything").appFont(14, weight: .semibold)
                             Text(model.cloudStatus.isLeavingTheDevice
-                                 ? "Every entry, person, category and limit — on this "
-                                 + "phone and in your iCloud. There is no undo."
-                                 : "Every entry, person, category and limit. "
-                                 + "There is no undo and no copy anywhere else.")
+                                 ? "Every entry, person, category and limit, on this phone and in your iCloud. There is no undo."
+                                 : "Every entry, person, category and limit. There is no undo and no copy anywhere else.")
                                 .appFont(11.5).foregroundStyle(Palette.sub)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .multilineTextAlignment(.leading)
@@ -292,19 +279,16 @@ struct DataSheet: View {
 
     private var confirmation: some View {
         let footprint = model.dataFootprint
-        let matches = typed.trimmingCharacters(in: .whitespaces).uppercased() == Self.phrase
+        let matches = typed.trimmingCharacters(in: .whitespaces).uppercased() == Self.phrase.uppercased()
         return VStack(alignment: .leading, spacing: 12) {
-            Text("This deletes \(Fmt.count(footprint.entries, "entry", plural: "entries")) "
-               + "and \(Fmt.count(footprint.people, "person", plural: "people")) from this "
-               + (model.cloudStatus.isLeavingTheDevice
-                  // With mirroring on there *is* a copy elsewhere, and it has
-                  // to go too — along with everybody's access to a budget this
-                  // account shared out. A budget someone else owns is only left.
-                  ? "phone and from your iCloud, so it goes from your other devices "
-                  + "too. A budget you've shared stops being shared; one you were "
-                  + "invited into is left, not deleted. None of it can be undone."
-                  : "phone. It cannot be undone, and there is no copy on a server to "
-                  + "restore from — that's the whole point of the app."))
+            let entries = String(localized: "\(footprint.entries) entries")
+            let people = String(localized: "\(footprint.people) people")
+            // With mirroring on there *is* a copy elsewhere, and it has to go
+            // too, along with everybody's access to a budget this account
+            // shared out. A budget someone else owns is only left.
+            Text(model.cloudStatus.isLeavingTheDevice
+                 ? "This deletes \(entries) and \(people) from this phone and from your iCloud, so it goes from your other devices too. A budget you've shared stops being shared; one you were invited into is left, not deleted. None of it can be undone."
+                 : "This deletes \(entries) and \(people) from this phone. It cannot be undone, and there is no copy on a server to restore from. That's the whole point of the app.")
                 .appFont(12.5)
                 .foregroundStyle(Palette.text)
                 .fixedSize(horizontal: false, vertical: true)
@@ -334,10 +318,7 @@ struct DataSheet: View {
                 eraseFailureNotice
             }
             if let cloudFailure {
-                notice("Nothing was deleted. iCloud has a copy of this budget, and it "
-                     + "couldn't be reached to remove it — deleting only what's on "
-                     + "this phone would let it come straight back. Try again when "
-                     + "you're online. (\(cloudFailure))")
+                notice("Nothing was deleted. iCloud has a copy of this budget, and it couldn't be reached to remove it. Deleting only what's on this phone would let it come straight back. Try again when you're online. (\(cloudFailure))")
             }
 
             Button {
@@ -396,12 +377,10 @@ struct DataSheet: View {
     /// behind it — so the honest fix is the one place that's guaranteed to
     /// work regardless of what went wrong here: removing the app.
     private var eraseFailureNotice: some View {
-        notice("Your entries are cleared from the app, but the file on this "
-             + "phone couldn't be confirmed fully removed. Deleting the app "
-             + "itself guarantees it's gone.")
+        notice("Your entries are cleared from the app, but the file on this phone couldn't be confirmed fully removed. Deleting the app itself guarantees it's gone.")
     }
 
-    private func notice(_ text: String) -> some View {
+    private func notice(_ text: LocalizedStringResource) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .appFont(11, weight: .semibold)
