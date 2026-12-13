@@ -161,4 +161,112 @@ code as iPhone. The chart-key swatches were fixed to grow with the text.
 | Voice Control | Not tested yet |
 | Captions / Audio Descriptions | **No** (no video or audio) |
 
-## 5. Version 1.0 page  (to do: screenshots, description, keywords, support URL, copyright, review notes)
+## 5. Version 1.0 page  (sidebar: iOS App → 1.0 Prepare for Submission)
+
+English (U.S.) text below. The other 11 languages can get their own store text
+later (top-right language menu); until then every country sees the English.
+No prices, "free" or other platforms anywhere in this text; Apple rejects them.
+
+### Promotional Text (167 of 170; can be changed any time without a review)
+```
+Plan the month with the people you spend with. Log a purchase in seconds, see what's left to spend each day, and keep it all private in your own iCloud. No bank login.
+```
+
+### Description (1940 of 4,000)
+```
+Even Keel is a budget you keep together. One plan for the month, shared with the people who actually spend from it: a partner, housemates, the whole family. Everyone logs what they spend, everyone sees where the month is heading, and nobody has to connect a bank.
+
+SEE THE MONTH AT A GLANCE
+- What's left to spend, and how much that is per day from here
+- Where the month is heading at the current rate, said in plain words
+- Where the money went, biggest category first
+
+LOG IT IN SECONDS
+- Type an amount, or say it: speech recognition runs on your device
+- Your usual places and bills are one tap away
+- Siri: "Log a spend in Even Keel" or "What's left in Even Keel"
+
+PLAN WITHOUT THE SPREADSHEET
+- Monthly limits for each category, with a quiet nudge when one runs low
+- Move money between categories when plans change
+- Repeating rent, subscriptions and paydays
+- Saving goals, and balances you owe, like student loans
+- Carry leftovers into next month, or start each month fresh
+- Mark an unusual month (a move, a wedding) so it doesn't skew your averages
+
+DO IT TOGETHER
+- Invite the people you share money with through iCloud
+- Every entry shows who spent it, with a quick reaction if you like
+- Mark anything private and it stays yours alone
+- Take on challenges together, like a No Spend Weekend, and earn badges along the way
+
+PRIVATE BY DESIGN
+- No bank login, no account, no ads, no tracking
+- Your budget lives on your devices and in your own iCloud. We run no servers and can't see your data
+- Lock the app with Face ID
+- Export everything to a file, or delete it all, whenever you want
+
+MADE FOR EVERYONE
+- Light and dark appearance
+- Works with larger text sizes, VoiceOver and Reduce Motion
+- Available in English, German, French, Spanish, Italian, Dutch, Portuguese, Polish, Swedish, Japanese, Korean and Simplified Chinese
+- Designed for iPhone and iPad
+
+Questions? Write to budgetog@icloud.com and a person will answer.
+```
+
+### Keywords (95 of 100)
+```
+couples,household,family,partner,expense,spending,tracker,money,bills,savings,allowance,private
+```
+Commas, no spaces. Words already in the name and subtitle (even, keel, shared,
+budget, together, stay, level) are searchable already, so they aren't repeated.
+
+### URLs and other fields
+
+| Field | Enter |
+|---|---|
+| Support URL | `https://t8rygy6mc7-maker.github.io/budget-together/` |
+| Marketing URL | Leave empty (optional). |
+| Version | `1.0` |
+| Copyright | `2026 ` followed by your legal name (the Seller name), e.g. `2026 Ren Example`. |
+| Routing App Coverage File | None. Not a maps/routing app. |
+
+### Build
+Choose **build 8** once it has finished processing (the "+" next to Build).
+Answer the export compliance question, if asked, with **No** (the build declares
+no special encryption).
+
+### App Review Information
+| Field | Enter |
+|---|---|
+| Sign-in required | **Off.** There's no account. |
+| Contact name, phone, email | Your name, a phone App Review can reach (not shown publicly), `budgetog@icloud.com` |
+| Notes | Paste the contents of `APP-REVIEW-NOTES.txt`. |
+| Attachment | None needed. |
+
+### Version Release
+**Manually release this version.** You choose the launch day after approval, so
+it lines up with the featuring nomination and anything you announce.
+
+### Screenshots (see the plan below)
+Required: **iPhone 6.9"** and **iPad 13"**. Up to 10 each; 5 or 6 is plenty.
+
+
+#### Screenshots (taken 2026-12-12)
+In `marketing/app-store-screenshots/`, ready to drag in, in this order:
+
+| # | Screen | iPhone 6.9" (1320 × 2868) | iPad 13" (2064 × 2752) |
+|---|---|---|---|
+| 1 | Home: "running a bit warm", where the money went | `iphone-6.9/01-home.png` | `ipad-13/01-home.png` |
+| 2 | Add: $24.50 at a farmers market, "Say it instead" | `iphone-6.9/02-add.png` | `ipad-13/02-add.png` (panel beside Home) |
+| 3 | Budget: limits, Fun & Misc over with "Move money here" | `iphone-6.9/03-budget.png` | `ipad-13/03-budget.png` |
+| 4 | Stats: last 6 months, by category, who spent what | `iphone-6.9/04-stats.png` | `ipad-13/04-stats.png` |
+| 5 | Daily log: who spent what, notes | `iphone-6.9/05-log.png` | `ipad-13/05-log.png` |
+| 6 | Home in dark mode | `iphone-6.9/06-home-dark.png` | `ipad-13/06-home-dark.png` |
+
+Sample budget, light mode, English, 9:41 status bar. The sample-data banner is
+hidden with the Debug-only `-HideSampleBanner` launch argument (compiled out of
+release builds). People was left out: in the simulator it shows "Sharing needs
+iCloud". PNG, RGB, no transparency. In App Store Connect: the 6.9" iPhone and
+13" iPad slots; smaller sizes are scaled from these automatically.

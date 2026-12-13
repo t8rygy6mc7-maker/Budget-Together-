@@ -276,7 +276,8 @@ private struct GlassTabs: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
-        .tabViewBottomAccessory(isEnabled: model.undoPrompt != nil || model.isSampleHousehold) {
+        .tabViewBottomAccessory(isEnabled: model.undoPrompt != nil
+                                 || (model.isSampleHousehold && !StoreScreenshots.hidesSampleBanner)) {
             BarAccessory()
         }
     }
@@ -350,30 +351,65 @@ private struct TabRoot: View {
 }
 
 /// Logging something. A sheet on a phone. On anything wide enough, a panel pinned
-/// beside the screen instead, which the user can resize, so several entries can
-/// go in while the ledger they're being copied from stays in view.
+/// beside the screen instead, so several entries can go in while the ledger
+/// they're being copied from stays in view.
+///
+/// The panel is laid out here rather than with `.inspector`. On a tab view the
+/// system inspector left the visible tab at its narrowed width after closing,
+/// until another tab was picked, and iPadOS restored its column at launch as an
+/// empty strip down the right third of the screen. A plain row has neither
+/// problem: the tabs get whatever the panel doesn't take, every frame.
 private struct AddPanel: ViewModifier {
     @EnvironmentObject private var model: AppModel
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .body) private var panelWidth: CGFloat = 380
 
     func body(content: Content) -> some View {
-        content
-            .sheet(isPresented: presented(pinned: false)) {
-                AddSheet().environmentObject(model)
-            }
-            .inspector(isPresented: presented(pinned: true)) {
+        HStack(spacing: 0) {
+            content
+                .frame(maxWidth: .infinity)
+            if pinned {
+                Divider().ignoresSafeArea()
                 AddSheet()
                     .environmentObject(model)
-                    .inspectorColumnWidth(min: 320, ideal: 380, max: 480)
+                    .environment(\.pinnedPanelBackground, Palette.screen)
+                    .frame(width: min(panelWidth, 480))
+                    .background(Palette.screen.ignoresSafeArea())
+                    .transition(reduceMotion ? .opacity : .move(edge: .trailing))
             }
+        }
+        .animation(reduceMotion ? nil : .snappy, value: pinned)
+        .sheet(isPresented: phoneSheet) {
+            AddSheet().environmentObject(model)
+        }
     }
 
-    /// Only ever closes. iOS remembers an inspector column and writes `true`
-    /// here while it sets the scene up, which opened the panel, keyboard and all,
-    /// on launch. Opening it is the user's decision alone.
-    private func presented(pinned: Bool) -> Binding<Bool> {
-        Binding(get: { model.isAddingEntry && (sizeClass == .regular) == pinned },
+    private var pinned: Bool { model.isAddingEntry && sizeClass == .regular }
+
+    /// Only ever closes: opening it is the user's decision alone.
+    private var phoneSheet: Binding<Bool> {
+        Binding(get: { model.isAddingEntry && sizeClass != .regular },
                 set: { if !$0 { model.isAddingEntry = false } })
+    }
+}
+
+extension EnvironmentValues {
+    /// Set when the add screen is pinned beside the tabs rather than in a sheet.
+    /// Its navigation stack paints an opaque background that a sheet would have
+    /// replaced; in a plain row nothing does, and the cards lost their edges
+    /// against white.
+    @Entry var pinnedPanelBackground: Color? = nil
+}
+
+extension View {
+    /// Applied inside a navigation stack, where the container background lives.
+    @ViewBuilder func pinnedPanelBackground(_ color: Color?) -> some View {
+        if #available(iOS 18, *), let color {
+            containerBackground(color, for: .navigation)
+        } else {
+            self
+        }
     }
 }
 

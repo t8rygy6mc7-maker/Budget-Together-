@@ -3,6 +3,7 @@ import SwiftUI
 struct AddSheet: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.pinnedPanelBackground) private var pinnedBackground
 
     /// The entry being edited, or `nil` when logging a new one.
     var editing: Entry?
@@ -99,6 +100,7 @@ struct AddSheet: View {
                     }
                 }
             }
+            .pinnedPanelBackground(pinnedBackground)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { CloseButton(action: close) }
                 if saved == nil {

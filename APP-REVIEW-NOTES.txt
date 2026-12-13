@@ -1,5 +1,8 @@
 Even Keel is a budgeting app for one person or a household. There is no sign-in, no account, no in-app purchase, no ads, and no analytics or tracking. Data stays on the device and in the user's own iCloud. We run no servers and cannot see anyone's data.
 
+LANGUAGES
+The app is in English, German, French, Spanish, Italian, Dutch, Portuguese (Brazil and Portugal), Polish, Swedish, Japanese, Korean and Simplified Chinese, following the device or per-app language.
+
 QUICKEST LOOK
 On the first screen, tap "Have a look around first" to open a sample budget filled with example spending. Every screen can be reached from there. To start a real budget, tap "Start" (a monthly figure is optional).
 

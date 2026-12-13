@@ -126,6 +126,17 @@ struct BarAccessory: View {
 
 // MARK: - Sample data bar
 
+/// Debug builds only: `-HideSampleBanner` hides the sample-data bar so the
+/// sample budget can be photographed for the App Store. Compiled out of
+/// release builds, so it can't be switched on in the shipped app.
+enum StoreScreenshots {
+    #if DEBUG
+    static let hidesSampleBanner = ProcessInfo.processInfo.arguments.contains("-HideSampleBanner")
+    #else
+    static let hidesSampleBanner = false
+    #endif
+}
+
 /// Persistent reminder that nothing on screen is real, with the way out.
 /// Without it, "Look around first" is a trap: the numbers look like a budget,
 /// and there's no obvious moment where you're invited to start your own.
@@ -135,7 +146,7 @@ struct SampleDataBar: View {
     @State private var confirming = false
 
     var body: some View {
-        if model.isSampleHousehold {
+        if model.isSampleHousehold, !StoreScreenshots.hidesSampleBanner {
             HStack(spacing: 10) {
                 Image(systemName: "eye")
                     .appFont(12, weight: .semibold)
