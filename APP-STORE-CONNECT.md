@@ -233,7 +233,7 @@ budget, together, stay, level) are searchable already, so they aren't repeated.
 | Routing App Coverage File | None. Not a maps/routing app. |
 
 ### Build
-Choose **build 8** once it has finished processing (the "+" next to Build).
+Choose **build 9** (the coastal redesign; build 8 is the older look and doesn't match the screenshots) once it has finished processing (the "+" next to Build).
 Answer the export compliance question, if asked, with **No** (the build declares
 no special encryption).
 
@@ -253,7 +253,7 @@ it lines up with the featuring nomination and anything you announce.
 Required: **iPhone 6.9"** and **iPad 13"**. Up to 10 each; 5 or 6 is plenty.
 
 
-#### Screenshots (taken 2026-12-12)
+#### Screenshots (retaken 2026-12-14 after the coastal redesign, c6d95ed)
 In `marketing/app-store-screenshots/`, ready to drag in, in this order:
 
 | # | Screen | iPhone 6.9" (1320 × 2868) | iPad 13" (2064 × 2752) |
