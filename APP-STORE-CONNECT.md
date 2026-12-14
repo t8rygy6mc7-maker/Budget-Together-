@@ -233,7 +233,7 @@ budget, together, stay, level) are searchable already, so they aren't repeated.
 | Routing App Coverage File | None. Not a maps/routing app. |
 
 ### Build
-Choose **build 9** (the coastal redesign; build 8 is the older look and doesn't match the screenshots) once it has finished processing (the "+" next to Build).
+Choose **build 11** once it has finished processing (the "+" next to Build). Xcode renumbered both of the 2026-12-14 uploads: the project says 9, but the 1:51 PM archive went up as build 10 (coastal redesign, before the Duo header fix) and the 2:17 PM archive as build 11 (c72f429, with the fix). Build 8 is the older look and doesn't match the screenshots.
 Answer the export compliance question, if asked, with **No** (the build declares
 no special encryption).
 
