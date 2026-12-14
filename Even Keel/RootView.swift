@@ -448,40 +448,27 @@ struct MemberAvatar: View {
 struct EntryRow: View {
     @EnvironmentObject var model: AppModel
     let entry: Entry
-    /// Whether the note and the reaction controls are shown. Off on Home, where
-    /// the list is a glance; on in the log, where it's the shared space.
-    var showsSocial = false
+    /// The Log includes names, notes and reactions. Ask keeps its compact rows.
+    var edit: (() -> Void)?
+    private var showsSocial: Bool { edit != nil }
 
     @State private var pickingReaction = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let bucket = Bucket.named(entry.bucket)
         VStack(alignment: .leading, spacing: 0) {
-            // Past the accessibility sizes the place, its category and up to
-            // five trailing controls can't share one line: the place truncated
-            // to "Par…" and "Transport" broke into three pieces to make room.
-            // So the controls drop onto a line of their own under the text.
-            if typeSize.prefersStackedLayout {
-                HStack(alignment: .top, spacing: 12) {
-                    icon(bucket)
-                    VStack(alignment: .leading, spacing: 6) {
-                        titles
-                        HStack(spacing: 12) {
-                            memberTag
-                            Spacer(minLength: 0)
-                            controls
-                        }
+            if let edit {
+                // Keep the reaction button outside the edit button so each has
+                // its own hit target and VoiceOver action.
+                HStack(spacing: 12) {
+                    Button(action: edit) {
+                        details.contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    if canReact { reactionButton }
                 }
             } else {
-                HStack(spacing: 12) {
-                    icon(bucket)
-                    titles
-                    Spacer(minLength: 4)
-                    memberTag
-                    controls
-                }
+                details
             }
 
             if showsSocial {
@@ -489,33 +476,77 @@ struct EntryRow: View {
                 // said back. Together these turn a row of the ledger into a
                 // small exchange instead of an audit line.
                 if entry.hasNote {
-                    Text(entry.note)
-                        .appFont(12)
-                        .foregroundStyle(Palette.chipText)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 10).padding(.vertical, 8)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Palette.field,
-                                    in: RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
-                        .padding(.top, Space.xs)
+                    HStack(alignment: .firstTextBaseline, spacing: 9) {
+                        Image(systemName: "quote.opening").accessibilityHidden(true)
+                        Text(entry.note)
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(HomeColors.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 10).padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(HomeColors.action.opacity(0.11), in: RoundedRectangle(cornerRadius: 11))
+                    .padding(.top, Space.xs)
                 }
                 reactionBar
             }
         }
     }
 
-    private func icon(_ bucket: Bucket) -> some View {
-        CategoryTile(bucket: bucket)
+    @ViewBuilder private var details: some View {
+        let bucket = Bucket.named(entry.bucket)
+        // At accessibility sizes, move the amount below the category.
+        if typeSize.prefersStackedLayout {
+            HStack(alignment: .top, spacing: 12) {
+                icon(bucket)
+                VStack(alignment: .leading, spacing: 6) {
+                    titles
+                    HStack(spacing: 12) {
+                        if !showsSocial { memberTag }
+                        Spacer(minLength: 0)
+                        amount
+                    }
+                }
+            }
+        } else {
+            HStack(spacing: 12) {
+                icon(bucket)
+                titles
+                Spacer(minLength: 4)
+                if !showsSocial { memberTag }
+                amount
+            }
+        }
+    }
+
+    @ViewBuilder private func icon(_ bucket: Bucket) -> some View {
+        if showsSocial {
+            CategoryTile(bucket: bucket, size: 48)
+                .dynamicTypeSize(...DynamicTypeSize.large)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        } else {
+            CategoryTile(bucket: bucket)
+        }
     }
 
     /// The place, then its category and whatever's worth flagging about it.
     private var titles: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(entry.place)
-                .appFont(14, weight: .medium)
-                .lineLimit(typeSize.prefersStackedLayout ? 2 : 1)
+            Group {
+                if showsSocial {
+                    Text(entry.place).font(.body.weight(.bold)).foregroundStyle(HomeColors.ink)
+                } else {
+                    Text(entry.place).appFont(14, weight: .medium)
+                }
+            }
+            .lineLimit(typeSize.prefersStackedLayout ? 2 : 1)
             HStack(spacing: 5) {
-                if let subtitle = entry.categorySubtitle {
+                if showsSocial {
+                    let name = model.me?.id == entry.memberID ? String(localized: "You") : model.member(entry.memberID).name
+                    Text([name, entry.categorySubtitle].compactMap { $0 }.joined(separator: " · "))
+                        .font(.subheadline)
+                        .foregroundStyle(HomeColors.secondary)
+                } else if let subtitle = entry.categorySubtitle {
                     Text(subtitle).appFont(11.5).foregroundStyle(Palette.sub)
                 }
                 if entry.isPrivate {
@@ -559,37 +590,34 @@ struct EntryRow: View {
         .accessibilityLabel(member.name)
     }
 
-    /// The amount, then what can be done to the row.
-    @ViewBuilder
-    private var controls: some View {
-        Text(entry.signedAmount).mono(14).foregroundStyle(entry.kind.color)
+    @ViewBuilder private var amount: some View {
+        if showsSocial {
+            Text(entry.signedAmount)
+                .font(.body.weight(.bold))
+                .foregroundStyle(entry.kind == .income ? Palette.green : HomeColors.ink)
+                .layoutPriority(1)
+        } else {
+            Text(entry.signedAmount).mono(14).foregroundStyle(entry.kind.color)
+        }
+    }
 
-        // The react control sits up here with delete rather than on a row of
-        // its own: a dedicated row costs ~28pt on every single entry, and a log
-        // is mostly entries nobody needs to say anything about.
-        if showsSocial, canReact {
-            Button { pickingReaction = true } label: {
-                Image(systemName: model.myReaction(to: entry.id) == nil
-                      ? "face.smiling" : "face.smiling.inverse")
-                    .appFont(13, weight: .semibold)
-                    .foregroundStyle(model.myReaction(to: entry.id) == nil
-                                     ? Palette.muted : Palette.teal)
-            }
-            // Its own target inside a row that's tappable as a whole.
-            .buttonStyle(.borderless)
-            .accessibilityLabel("React to \(entry.place)")
-            .popover(isPresented: $pickingReaction) {
-                ReactionPicker(entryID: entry.id)
-                    .environmentObject(model)
-                    .presentationCompactAdaptation(.popover)
-            }
-        } else if showsSocial, model.members.count > 1 {
-            // Holds the react button's place on rows that can't have one —
-            // your own, private ones — so the amounts stay in a column instead
-            // of jumping right on every row of yours.
-            Image(systemName: "face.smiling")
-                .appFont(13, weight: .semibold)
-                .hidden()
+    private var reactionButton: some View {
+        Button { pickingReaction = true } label: {
+            Image(systemName: model.myReaction(to: entry.id) == nil
+                  ? "face.smiling" : "face.smiling.inverse")
+                .font(.title3)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+                .foregroundStyle(model.myReaction(to: entry.id) == nil
+                                 ? HomeColors.secondary : HomeColors.action)
+        }
+        .buttonStyle(.borderless)
+        .padding(.horizontal, -10)
+        .accessibilityLabel("React to \(entry.place)")
+        .popover(isPresented: $pickingReaction) {
+            ReactionPicker(entryID: entry.id)
+                .environmentObject(model)
+                .presentationCompactAdaptation(.popover)
         }
     }
 

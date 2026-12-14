@@ -7,6 +7,11 @@ struct CategoryTile: View {
 
     @ScaledMetric(relativeTo: .subheadline) private var size: CGFloat = 32
 
+    init(bucket: Bucket, size: CGFloat = 32) {
+        self.bucket = bucket
+        _size = ScaledMetric(wrappedValue: size, relativeTo: .subheadline)
+    }
+
     private static let artwork = [
         "housing": "CategoryHousing", "food": "CategoryFood",
         "transport": "CategoryTransport", "fun": "CategoryFun",

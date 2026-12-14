@@ -816,6 +816,18 @@ Two further changes landed immediately after the pass and belong here too:
 
 ## 6. The app icon
 
+### Paper Sail · 14 December 2026
+
+The three 1024×1024 PNGs in `AppIcon.appiconset` are the current masters.
+The default and dark versions use the approved daylight and moonlit artwork.
+The tinted version uses the simplified sail in greyscale so iOS can apply
+the chosen tint. Mint is the example colour in the mockup.
+
+### Previous ledger icon · August 2026
+
+The SVGs and measurements below describe the retired ledger design only.
+Do not use those SVGs to regenerate the Paper Sail PNGs.
+
 Redrawn 13 August 2026, alongside the rename to Even Keel. Three 1024×1024
 masters — default, dark, tinted — each generated from an SVG kept beside it in
 `AppIcon.appiconset`. `actool` ignores the stray `.svg` files without warning,

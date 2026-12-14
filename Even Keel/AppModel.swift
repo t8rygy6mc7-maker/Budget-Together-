@@ -59,6 +59,8 @@ final class AppModel: ObservableObject {
     /// Drives the add sheet. Lives here rather than in `RootView` so an empty
     /// state anywhere in the app can offer the tap that fills it.
     @Published var isAddingEntry = false
+    /// Local saves only. Edits, incoming sync and undo should not replay the quill.
+    let entryAdded = PassthroughSubject<String, Never>()
     /// Mirrors of the persisted store, republished whenever data changes
     /// locally or arrives from the partner's device.
     @Published private(set) var month = MonthDigest()
@@ -976,12 +978,14 @@ final class AppModel: ObservableObject {
                   memberID: String, kind: EntryKind = .expense, mood: Mood? = nil,
                   note: String = "", belowTheLine: Bool = false,
                   isPrivate: Bool = false, on day: Date = Date()) {
-        store.addEntry(id: UUID().uuidString, date: Fmt.isoDay(min(day, Date())), place: place,
+        let id = UUID().uuidString
+        store.addEntry(id: id, date: Fmt.isoDay(min(day, Date())), place: place,
                        amount: amount, bucket: bucket, memberID: memberID,
                        kind: kind, mood: mood, note: note,
                        belowTheLine: belowTheLine, isPrivate: isPrivate)
         Haptics.saved()
         reload()
+        entryAdded.send(id)
     }
 
     /// `day` moves the entry to another date; `nil` leaves it where it was.

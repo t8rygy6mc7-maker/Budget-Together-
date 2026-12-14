@@ -2,91 +2,62 @@ import SwiftUI
 
 struct HomeView: View {
     @EnvironmentObject var model: AppModel
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showPeople = false
     @State private var showAsk = false
-    /// Ties the People sheet to the button it opens from, so it grows out of the
-    /// glass rather than sliding up from the bottom of the screen.
+    @State private var headerVisible = true
     @Namespace private var morph
 
-    /// Avatars shown before the stack collapses into a "+N" badge.
-    private static let maxAvatars = 3
-
     var body: some View {
-        Page(title: "Even Keel") {
-            VStack(alignment: .leading, spacing: Space.lg) {
-                summaryLine
+        GeometryReader { frame in
+            ScrollView {
+                VStack(spacing: 0) {
+                    HomeHeader(showPeople: $showPeople, morph: morph, width: frame.size.width,
+                               isVisible: headerVisible && model.tab == .home)
+                        .onGeometryChange(for: Bool.self) {
+                            $0.frame(in: .scrollView).maxY > 44
+                        } action: { headerVisible = $0 }
 
-                // Anti-budget mode is entirely "what's left of the fun money",
-                // which is a limits calculation. With no limits set it would report
-                // a confident $0, so the mode simply isn't available until there's
-                // a plan for it to subtract from.
-                if showsFunMoney {
-                    simplified
-                } else {
-                    full
+                    VStack(spacing: 7) {
+                        HomeInsight()
+                        AdaptiveCards(spacing: frame.size.width >= 760 ? 28 : 10) {
+                            if model.isCurrentMonth { HomeGoal() }
+                            if !showsFunMoney { HomeActivity() }
+                        }
+                        .padding(.bottom, 6)
+                    }
+                    .foregroundStyle(HomeColors.ink)
+                    .padding(.horizontal, 20)
+                    .readableColumn(1040)
+                    .background(HomeColors.paper, in: UnevenRoundedRectangle(
+                        topLeadingRadius: 30, topTrailingRadius: 30
+                    ))
+
+                    VStack(alignment: .leading, spacing: Space.md) {
+                        summaryLine
+                        if showsFunMoney { simplified } else { full }
+                    }
+                    .padding(.horizontal, Space.md)
+                    .padding(.top, 12)
+                    .padding(.bottom, Space.lg)
+                    .readableColumn(1040)
                 }
+                .appAnimation(.snappy(duration: 0.3), value: model.selectedMonth)
             }
+            .background(HomeColors.paper.ignoresSafeArea())
         }
-        .toolbar {
-            if #available(iOS 26, *) {
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
-                peopleButton.matchedTransitionSource(id: Self.peopleMorph, in: morph)
-            } else {
-                peopleButton
-            }
-        }
-        // After the people button in the chain, which puts it first in the bar.
-        .monthControls()
+        .navigationTitle("Even Keel")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showPeople) {
-            PeopleSheet().morphs(from: Self.peopleMorph, in: morph)
+            PeopleSheet().morphs(from: "people", in: morph)
         }
         .sheet(isPresented: $showAsk) { AskSheet() }
     }
 
-    private static let peopleMorph = "people"
-
-    private var peopleButton: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            Button { showPeople = true } label: {
-                // A wide display's floating tab bar leaves the trailing end short
-                // of room, and the stack of faces fell into the overflow menu.
-                if sizeClass == .regular {
-                    Image(systemName: "person.2.fill")
-                } else {
-                    avatarStack
-                }
-            }
-                .accessibilityLabel("^[\(model.members.count) person](inflect: true) on this budget")
-                .accessibilityHint("Opens people and settings")
-        }
-    }
-
-    /// Whether Home is showing the fun money rather than the whole plan.
     private var showsFunMoney: Bool { model.isSimplified && model.hasPlan }
 
-    private static let summaryInk = Color(hex: "FFF5DB")
-    private static let summaryDetail = Color(hex: "D3E8D9")
-    private static let summaryMint = Color(hex: "A7E2BB")
-    private static let summaryGold = Color(hex: "FFD698")
-    private static let summaryCard = LinearGradient(colors: [Color(hex: "143C34"), Color(hex: "0E2A2A")],
-                                                    startPoint: .topLeading, endPoint: .bottomTrailing)
-
-    /// How the month is going, in a sentence, above everything else.
-    ///
-    /// The screen used to open with a large number and a red percentage badge —
-    /// a verdict, delivered before any context, in the position the eye lands
-    /// first. The arithmetic hasn't changed and it's all still below; it just
-    /// isn't the greeting any more.
+    // The forecast and weekly allowance remain with the detailed figures.
     private var summaryLine: some View {
-        // In the simplified view the sentence has to be about the same money
-        // as the number under it. Quoting the whole plan there put "$1,178
-        // left" above "Free to spend $646", and a weekly figure bigger than
-        // everything the screen said was free for the rest of the month.
-        //
-        // A closed month keeps the whole figure: its sentence is "$N went out
-        // in total", and in total means everything.
         let fun = showsFunMoney && model.isCurrentMonth
         let summary = Copy.summary(
             hasPlan: model.hasPlan,
@@ -102,38 +73,22 @@ struct HomeView: View {
         )
         let leftForWeek = fun ? model.funLeft : model.left
         return VStack(alignment: .leading, spacing: Space.sm) {
-            HStack(alignment: .center, spacing: Space.xs) {
-                VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(summary.headline)
-                        .appFont(26, weight: .semibold, design: .serif)
-                        .foregroundStyle(Self.summaryInk)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(summary.detail)
-                        .appFont(13)
-                        .foregroundStyle(summary.needsAttention ? Self.summaryGold : Self.summaryDetail)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                if !typeSize.prefersStackedLayout, !model.isSelectedMonthUnusual,
-                   !summary.needsAttention || leftForWeek > 0 {
-                    Image("MonthBoat")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 86, height: 86)
-                        .accessibilityHidden(true)
-                }
-            }
+            Text(summary.headline)
+                .appFont(19, weight: .semibold, design: .serif)
+                .foregroundStyle(HomeColors.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(summary.detail)
+                .appFont(13)
+                .foregroundStyle(HomeColors.secondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             if model.hasPlan, leftForWeek > 0, model.weeklyFramingIsUseful {
                 weeklyLine(allowance: fun ? model.funWeeklyAllowance : model.weeklyAllowance,
                            spent: model.spentThisWeek(discretionaryOnly: fun))
             }
         }
-        .padding(Space.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Self.summaryCard,
-                    in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .padding(.horizontal, 4)
         .accessibilityElement(children: .combine)
     }
 
@@ -151,7 +106,7 @@ struct HomeView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .foregroundStyle(Self.summaryMint)
+        .foregroundStyle(HomeColors.action)
     }
 
     /// What was spent this month but deliberately set aside from the plan.
@@ -258,29 +213,6 @@ struct HomeView: View {
     private var simplified: some View {
         VStack(alignment: .leading, spacing: Space.md) {
             AdaptiveCards {
-                VStack(alignment: .leading, spacing: 0) {
-                    // Nothing in a finished month is free to spend any more; what the
-                    // same figure means by then is what went unspent.
-                    Text(model.isCurrentMonth ? "Free to spend" : "Left over in \(model.monthTitle)")
-                        .appFont(13, weight: .medium)
-                        .foregroundStyle(Palette.sub)
-                    Text(Fmt.money(max(0, model.funLeft)))
-                        .mono(52)
-                        .foregroundStyle(model.funLeft < 0 ? Palette.over : Palette.text)
-                        .padding(.bottom, Space.xs)
-
-                    ProgressBar(pct: min(100, model.funSpent / max(model.funMoney, 1) * 100),
-                                fill: Palette.tealGradient, height: 10)
-                        .padding(.bottom, Space.xs)
-
-                    Text("\(Fmt.money(model.funSpent)) of \(Fmt.money(model.funMoney)) used")
-                        .appFont(12.5, weight: .medium)
-                        .foregroundStyle(Palette.sub)
-                }
-                .padding(Space.md)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .card()
-
                 // Live month only, as in the full view. On a closed one this said
                 // "Days left 9" about January, and a per-day figure that divided
                 // January's leftovers by the days left in September.
@@ -382,10 +314,9 @@ struct HomeView: View {
     private var full: some View {
         VStack(alignment: .leading, spacing: Space.md) {
             AdaptiveCards {
-                spendingCard
+                if !model.month.entries.isEmpty { spendingCard }
                 figures
                 linkRows
-                recent
             }
 
             modeToggle
@@ -507,30 +438,6 @@ struct HomeView: View {
         }
     }
 
-    @ViewBuilder
-    private var recent: some View {
-        if !model.month.entries.isEmpty {
-            VStack(alignment: .leading, spacing: Space.xs) {
-                HStack {
-                    SectionTitle("Recent")
-                    Spacer()
-                    Button("See all") { model.tab = .log }
-                        .appFont(12.5, weight: .semibold)
-                        .foregroundStyle(Palette.teal)
-                        .padding(.horizontal, Space.md)
-                }
-
-                RowGroup {
-                    ForEach(model.month.entries.prefix(4)) { entry in
-                        GroupedRow(separatorInset: Space.md + 32 + Space.sm) {
-                            EntryRow(entry: entry)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     // MARK: - Shared pieces
 
     /// Streak and latest badge, as a way into the full wins screen.
@@ -570,27 +477,6 @@ struct HomeView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, Space.sm)
         }
-    }
-
-    /// Overlapping avatars, capped so a big household doesn't push the title
-    /// off the row.
-    private var avatarStack: some View {
-        let shown = model.members.prefix(Self.maxAvatars)
-        let overflow = model.members.count - shown.count
-        return HStack(spacing: -7) {
-            ForEach(shown) { member in
-                MemberAvatar(member: member, size: 28)
-            }
-            if overflow > 0 {
-                Text("+\(overflow)")
-                    .appFont(10, weight: .bold)
-                    .foregroundStyle(Palette.chipText)
-                    .frame(width: 28, height: 28)
-                    .background(Palette.chip, in: Circle())
-            }
-        }
-        // Flattened, or the bar's vibrancy blends the overlapping circles.
-        .drawingGroup()
     }
 
     /// "+$420" / "−$120" — the sign carries the meaning, so it's never dropped.

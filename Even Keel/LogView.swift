@@ -35,81 +35,142 @@ struct LogView: View {
     /// rather than leaving a scope the user can no longer see the effect of.
     private var searchesEverything: Bool { allMonths && isSearching }
 
+    @State private var headerVisible = true
+    @State private var motion = LogbookMotion.still
+    @State private var pendingWriting = false
+    @FocusState private var searching: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .title) private var daySize: CGFloat = 26
+
     var body: some View {
         let entries = filtered(model.search(query, monthOnly: !searchesEverything))
-        List {
-            Section {
-                VStack(alignment: .leading, spacing: Space.sm) {
-                    presenceLine
-                    searchSummary(entries.count)
-                    kindPicker
+        GeometryReader { frame in
+            List {
+                LogHeader(width: frame.size.width, topInset: frame.safeAreaInsets.top,
+                          compact: searching || isSearching, isVisible: headerVisible && model.tab == .log,
+                          motion: motion) {
+                    searchBar
+                } filters: {
+                    VStack(alignment: .leading, spacing: 10) {
+                        presenceLine
+                        kindPicker
+                        searchSummary(entries.count)
+                    }
                 }
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-            }
+                .onGeometryChange(for: Bool.self) {
+                    $0.frame(in: .scrollView).maxY > 130
+                } action: { headerVisible = $0 }
+                .logListRow()
 
-            if entries.isEmpty {
-                emptyState
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-            }
+                if entries.isEmpty {
+                    emptyState.readableColumn().logListRow()
+                }
 
-            ForEach(groups(of: entries)) { group in
-                Section {
-                    ForEach(group.items) { row($0) }
-                } header: {
+                ForEach(groups(of: entries)) { group in
                     dayHeader(group)
+                        .padding(.horizontal, 20)
+                        .padding(.top, group.id == entries.first?.date ? 4 : 14)
+                        .padding(.bottom, 6)
+                        .readableColumn(840)
+                        .logListRow()
+                    ForEach(group.items) { row($0) }
                 }
             }
+            .listStyle(.plain)
+            .environment(\.defaultMinListRowHeight, 0)
+            .scrollContentBackground(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .background(HomeColors.paper)
+            .ignoresSafeArea(.container, edges: .top)
+            .appAnimation(.easeInOut(duration: 0.25), value: kindFilter)
+            .appAnimation(.easeInOut(duration: 0.25), value: memberFilter)
         }
-        .listStyle(.insetGrouped)
-        .listSectionSpacing(Space.md)
-        .listColumn()
-        .navigationTitle("Daily log")
-        .monthControls(detail: isSearching ? nil : "\(model.month.entries.count) entries")
-        .toolbar {
-            // Nobody to filter by on a budget of one.
-            if model.members.count > 1 {
-                ToolbarItem(placement: .topBarLeading) { personFilter }
+        .navigationTitle("Log")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
+        .onChange(of: isSearching) { if !isSearching { allMonths = false } }
+        .onChange(of: model.members.map(\.id)) {
+            if let memberFilter, !model.members.contains(where: { $0.id == memberFilter }) {
+                self.memberFilter = nil
             }
         }
-        // Kept open. Pulling a list down to find its search is the system default,
-        // but finding a past purchase is half of what a ledger is for.
-        .searchable(text: $query,
-                    placement: .navigationBarDrawer(displayMode: .always),
-                    prompt: "Search places, notes, people")
-        .autocorrectionDisabled()
-        .textInputAutocapitalization(.never)
-        .onChange(of: query) { _, new in
-            // Clearing the box drops the wider scope with it, rather than
-            // leaving one the user can no longer see the effect of.
-            if new.isEmpty { allMonths = false }
+        .onChange(of: model.monthKey) { old, new in
+            guard model.tab == .log, !reduceMotion else { return }
+            motion = .turn(start: Date.timeIntervalSinceReferenceDate, forward: new > old)
+        }
+        .onReceive(model.entryAdded) { id in
+            guard model.tab == .log, !reduceMotion, model.month.entries.contains(where: { $0.id == id }) else { return }
+            if model.isAddingEntry {
+                pendingWriting = true
+            } else {
+                motion = .write(start: Date.timeIntervalSinceReferenceDate)
+            }
+        }
+        .onChange(of: model.isAddingEntry) {
+            if !model.isAddingEntry && pendingWriting {
+                pendingWriting = false
+                motion = .write(start: Date.timeIntervalSinceReferenceDate + 0.32)
+            }
         }
         .sheet(item: $editing) { entry in
             AddSheet(editing: entry).environmentObject(model)
         }
     }
 
-    private func dayHeader(_ group: DayGroup) -> some View {
-        HStack(spacing: Space.xs) {
-            // Across months a weekday alone is ambiguous, so the
-            // heading carries the full date instead.
-            Text(searchesEverything ? Fmt.dayTitle(group.date)
-                                    : Fmt.dateLabel(group.date, today: model.today))
-                .appFont(13, weight: .semibold)
-                .foregroundStyle(Palette.sub)
-            Spacer()
-            if group.earned > 0 {
-                Text("+" + Fmt.money2(group.earned))
-                    .mono(12.5).foregroundStyle(Palette.green)
+    private var searchBar: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 9) {
+                Image(systemName: "magnifyingglass").accessibilityHidden(true)
+                TextField("Search places, notes, people", text: $query,
+                          prompt: Text("Search places, notes, people").foregroundColor(HomeColors.secondary))
+                    .focused($searching)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .submitLabel(.search)
+                    .onSubmit { searching = false }
+                if searching || !query.isEmpty {
+                    Button {
+                        query = ""
+                        searching = false
+                    } label: {
+                        Image(systemName: "xmark.circle.fill").frame(minWidth: 34, minHeight: 44)
+                    }
+                    .accessibilityLabel("Clear search")
+                }
             }
-            if group.spent > 0 {
-                Text(Fmt.money2(group.spent))
-                    .mono(12.5, weight: .medium).foregroundStyle(Palette.sub)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .background(HomeColors.paper, in: Capsule())
+            if model.members.count > 1 {
+                personFilter
+                    .labelStyle(.iconOnly)
+                    .accessibilityValue(memberFilter.map { model.member($0).name } ?? String(localized: "Everyone"))
             }
         }
-        .textCase(nil)
+        .buttonStyle(.plain)
+        .font(.body)
+        .foregroundStyle(HomeColors.ink)
+        .tint(HomeColors.action)
+    }
+
+    private func dayHeader(_ group: DayGroup) -> some View {
+        AdaptiveRow(spacing: 8) {
+            Text(searchesEverything ? Fmt.dayTitle(group.date)
+                                    : Fmt.dateLabel(group.date, today: model.today))
+                .font(.system(size: daySize, weight: .bold, design: .serif))
+                .foregroundStyle(HomeColors.ink)
+        } figures: {
+            if group.earned > 0 {
+                Text("+" + Fmt.money2(group.earned)).foregroundStyle(Palette.green)
+            }
+            if group.spent > 0 {
+                Text(Fmt.money2(group.spent)).foregroundStyle(HomeColors.secondary)
+            }
+        }
+        .font(.body.weight(.medium))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 
     /// One entry. Tap to edit, swipe to delete, and everything again on a long
@@ -117,52 +178,26 @@ struct LogView: View {
     /// else on the row. A swipe can't happen by accident, and the undo offer is
     /// still there if it does.
     private func row(_ entry: Entry) -> some View {
-        Button { editing = entry } label: {
-            EntryRow(entry: entry, showsSocial: true)
-                .contentShape(Rectangle())
-                // Under the title on every row. Left alone it follows the first
-                // text it finds, which a note pulls out of line.
-                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 44 }
-        }
-        .buttonStyle(.plain)
-        .listRowBackground(Palette.card)
-        .listRowSeparatorTint(Palette.cardBorderSoft)
-        .swipeActions(edge: .trailing) {
-            Button(role: .destructive) { model.delete(entry.id) } label: {
-                Label("Delete", systemImage: "trash")
+        EntryRow(entry: entry, edit: { editing = entry })
+            .padding(.vertical, 7)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(HomeColors.ink.opacity(0.14)).frame(height: 0.5)
             }
-        }
-        .contextMenu {
-            Button { editing = entry } label: { Label("Edit", systemImage: "pencil") }
-            Divider()
-            Button(role: .destructive) { model.delete(entry.id) } label: {
-                Label("Delete", systemImage: "trash")
-            }
-        }
-    }
-
-    // MARK: - Presence
-
-    /// Who else has been here today. Warm and ambient on purpose — it says
-    /// somebody is keeping up their end without naming a figure, which is the
-    /// difference between company and surveillance.
-    @ViewBuilder
-    private var presenceLine: some View {
-        let others = model.othersActiveToday
-        if !others.isEmpty {
-            HStack(spacing: 8) {
-                HStack(spacing: -6) {
-                    ForEach(others) { MemberAvatar(member: $0, size: 20, ring: Palette.screen) }
+            .padding(.horizontal, 20)
+            .readableColumn(840)
+            .logListRow()
+            .swipeActions(edge: .trailing) {
+                Button(role: .destructive) { model.delete(entry.id) } label: {
+                    Label("Delete", systemImage: "trash")
                 }
-                Text(others.count == 1
-                     ? "\(others[0].name) added something today"
-                     : "\(others.count) people added something today")
-                    .appFont(12)
-                    .foregroundStyle(Palette.sub)
-                Spacer(minLength: 0)
             }
-            .accessibilityElement(children: .combine)
-        }
+            .contextMenu {
+                Button { editing = entry } label: { Label("Edit", systemImage: "pencil") }
+                Divider()
+                Button(role: .destructive) { model.delete(entry.id) } label: {
+                    Label("Delete", systemImage: "trash")
+                }
+            }
     }
 
     // MARK: - Search
@@ -252,16 +287,48 @@ struct LogView: View {
     // MARK: - Filters
 
     private var kindPicker: some View {
-        Picker("Show", selection: $kindFilter) {
-            Text("All").tag(EntryKind?.none)
-            ForEach(EntryKind.allCases, id: \.self) { Text($0.label).tag(EntryKind?.some($0)) }
+        let layout = typeSize.prefersStackedLayout ? AnyLayout(VStackLayout(spacing: 2))
+                                                   : AnyLayout(HStackLayout(spacing: 0))
+        return layout {
+            ForEach([nil, EntryKind.expense, EntryKind.income], id: \.self) { kind in
+                let selected = kind == kindFilter
+                Button {
+                    kindFilter = kind
+                } label: {
+                    Text(kind?.label ?? String(localized: "All"))
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                        .foregroundStyle(selected ? HomeColors.paper : HomeColors.ink)
+                        .background(selected ? HomeColors.action : .clear, in: Capsule())
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
         }
-        .pickerStyle(.segmented)
+        .padding(3)
+        .background(HomeColors.action.opacity(0.13), in: RoundedRectangle(cornerRadius: 22))
     }
 
-    /// Lives in the bar, so it costs the list nothing until it's wanted. Filled
-    /// in while it's narrowing anything, because a list quietly missing someone's
-    /// entries is the one thing a filter mustn't be able to do.
+    @ViewBuilder
+    private var presenceLine: some View {
+        let others = model.othersActiveToday
+        if !others.isEmpty {
+            HStack(spacing: 8) {
+                HStack(spacing: -6) {
+                    ForEach(others) { MemberAvatar(member: $0, size: 20, ring: HomeColors.paper) }
+                }
+                Text(others.count == 1
+                     ? "\(others[0].name) added something today"
+                     : "\(others.count) people added something today")
+                    .appFont(12)
+                    .foregroundStyle(HomeColors.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
     private var personFilter: some View {
         Menu {
             Picker("Show", selection: $memberFilter) {
@@ -271,6 +338,9 @@ struct LogView: View {
         } label: {
             Label("Filter by person", systemImage: memberFilter == nil
                   ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
+                .frame(minWidth: 44, minHeight: 44)
+                .background(HomeColors.paper, in: Circle())
+                .contentShape(Circle())
         }
     }
 
@@ -299,6 +369,14 @@ struct LogView: View {
                 items: items
             )
         }
+    }
+}
+
+private extension View {
+    func logListRow() -> some View {
+        listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
     }
 }
 

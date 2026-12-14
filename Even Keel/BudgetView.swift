@@ -2,133 +2,94 @@ import SwiftUI
 
 struct BudgetView: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var markingUnusual = false
+    @State private var headerVisible = true
+    @State private var editor: LimitEditorSelection?
+    @ScaledMetric(relativeTo: .title) private var headingSize: CGFloat = 28
 
     var body: some View {
-        let totals = model.month.totals
+        GeometryReader { frame in
+            ScrollView {
+                VStack(spacing: 0) {
+                    BudgetHeader(width: frame.size.width,
+                                 isVisible: headerVisible && model.tab == .budget && editor == nil)
+                        .onGeometryChange(for: Bool.self) {
+                            $0.frame(in: .scrollView).maxY > 44
+                        } action: { headerVisible = $0 }
 
-        Page(title: "Budget") {
-            VStack(alignment: .leading, spacing: Space.md) {
-                Text(model.hasPlan
-                     ? "Tap a number to change what you're aiming for in \(model.monthTitle). Later months follow it until you change them again."
-                     : "Nothing's set yet, and that's fine. Set what you like below, or let the app suggest limits once it's seen a few weeks of spending.")
-                    .appFont(12.5)
-                    .foregroundStyle(Palette.sub)
-                    .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 0) {
+                        if model.canSuggestPlan {
+                            SuggestedPlanCard().padding(.bottom, Space.md)
+                        }
+                        heading
+                        categoryRows(model.expenseCategories)
+                        strandedHiddenRows(totals: model.month.totals)
 
-                if model.canSuggestPlan {
-                    SuggestedPlanCard()
-                }
-
-                planCard
-
-                // The limits come straight after the total they add up to. They
-                // used to sit under five cards of settings and side-ledgers, so the
-                // thing the sentence above says to tap was the one thing on the
-                // screen you had to scroll to find.
-                AdaptiveCards(spacing: Space.sm) {
-                    ForEach(model.expenseCategories) { bucket in
-                        BudgetRow(bucket: bucket, actual: totals[bucket.id] ?? 0)
+                        RowGroup(title: "Around the plan") {
+                            recurringRow
+                            goalsRow
+                            loansRow
+                            categoriesRow
+                            if model.hasPlan { rolloverToggle }
+                            unusualMonthRow
+                        }
+                        .padding(.top, Space.lg)
                     }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 11)
+                    .padding(.bottom, Space.lg)
+                    .readableColumn(1040)
+                    .background(HomeColors.paper, in: UnevenRoundedRectangle(
+                        topLeadingRadius: 30, topTrailingRadius: 30
+                    ))
                 }
-
-                strandedHiddenRows(totals: totals)
-
-                // Everything else here is either a ledger of its own — bills,
-                // goals, debts — or a setting for how the month is judged. All of
-                // it matters; none of it is why somebody opened this tab.
-                RowGroup(title: "Around the plan") {
-                    recurringRow
-                    goalsRow
-                    loansRow
-                    categoriesRow
-                    // Nothing to carry over without a plan to have left over from.
-                    if model.hasPlan { rolloverToggle }
-                    unusualMonthRow
-                }
-                .padding(.top, Space.xs)
+                .appAnimation(.snappy(duration: 0.3), value: model.selectedMonth)
             }
+            .background(HomeColors.paper.ignoresSafeArea())
         }
-        .monthControls()
+        .navigationTitle("Budget")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $markingUnusual) { UnusualMonthSheet().environmentObject(model) }
-    }
-
-    @ViewBuilder
-    private var planCard: some View {
-        if model.hasPlan { plannedTotalCard } else { noPlanCard }
-    }
-
-    /// With no limits there's no total to measure against, and the planned
-    /// card drew one anyway: "$0" planned, a full bar, "$0 left" — which reads
-    /// as "you've spent everything" to someone who simply hasn't set anything.
-    /// This says what is actually known.
-    private var noPlanCard: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            AdaptiveRow {
-                Text(model.isCurrentMonth ? "Spent so far" : "Spent in \(model.monthTitle)")
-                    .appFont(13, weight: .medium).foregroundStyle(Palette.sub)
-            } figures: {
-                Text(Fmt.money(model.spent)).mono(18)
-            }
-            Text("No limits yet, so nothing to measure it against.")
-                .appFont(12).foregroundStyle(Palette.sub)
-                .fixedSize(horizontal: false, vertical: true)
+        .sheet(item: $editor) { selection in
+            BudgetLimitEditor(selection: selection)
         }
-        .padding(Space.md)
-        .card()
     }
 
-    private var plannedTotalCard: some View {
-        let totalPct = min(100, model.spent / max(model.plannedTotal, 1) * 100)
-        return VStack(spacing: 0) {
-            // Side by side at the accessibility sizes, the figure won and the
-            // label broke mid-word into "Planne" / "d total".
-            AdaptiveRow {
-                Text("Planned total")
-                    .appFont(13, weight: .medium).foregroundStyle(Palette.sub)
-            } figures: {
-                Text(Fmt.money(model.plannedTotal)).mono(18)
+    private var heading: some View {
+        let stacked = typeSize >= .xxLarge
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                             : AnyLayout(HStackLayout(spacing: 6))
+        return layout {
+            Text("Categories")
+                .font(.system(size: headingSize, weight: .bold, design: .serif))
+                .foregroundStyle(HomeColors.ink)
+                .accessibilityAddTraits(.isHeader)
+            if !stacked { Spacer(minLength: 0) }
+            Button {
+                editor = LimitEditorSelection()
+            } label: {
+                Label("Edit limits", systemImage: "square.and.pencil")
+                    .font(.callout.weight(.medium))
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
-            ProgressBar(pct: totalPct, fill: Palette.tealGradient, height: 10)
-                .padding(.vertical, Space.sm)
-            AdaptiveRow {
-                Text("\(Fmt.money(model.spent)) spent")
-                    .appFont(12.5, weight: .semibold).foregroundStyle(Palette.teal)
-            } figures: {
-                Text("\(Fmt.money(model.left)) left")
-                    .appFont(12.5, weight: .semibold).foregroundStyle(Palette.sub)
-            }
-            if model.rollover > 0 {
-                HStack(spacing: 5) {
-                    Image(systemName: "arrow.turn.down.right")
-                        .appFont(9.5, weight: .bold)
-                    Text("Includes \(Fmt.money(model.rollover)) carried over from \(model.previousMonthName)")
-                        .appFont(11)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
+            .foregroundStyle(HomeColors.action)
+        }
+        .padding(.bottom, 5)
+    }
+
+    private func categoryRows(_ categories: [Bucket]) -> some View {
+        AdaptiveCards(spacing: 0) {
+            ForEach(categories) { bucket in
+                BudgetRow(bucket: bucket, actual: model.month.totals[bucket.id] ?? 0) {
+                    editor = LimitEditorSelection(bucketID: bucket.id)
                 }
-                .foregroundStyle(Palette.green)
-                .padding(.top, Space.xs)
-            }
-            // Stated here for the same reason the rollover is: the planned
-            // total is the figure people read as "what I have", and a
-            // standing promise against it belongs in the same breath. It is
-            // named, not deducted — see `AppModel.leftAfterGoals`.
-            if model.hasGoalPromise {
-                HStack(spacing: 5) {
-                    Image(systemName: "target")
-                        .appFont(9.5, weight: .bold)
-                    Text("\(Fmt.money(model.promisedToGoals)) a month is promised to goals, and isn't taken out of this")
-                        .appFont(11)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                }
-                .foregroundStyle(Palette.teal)
-                .padding(.top, Space.xs)
+                .padding(.horizontal, 12)
             }
         }
-        .padding(Space.md)
-        .card()
+        .padding(.horizontal, -12)
     }
 
     /// Way into the category editor.
@@ -167,11 +128,7 @@ struct BudgetView: View {
                     .foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
 
-                AdaptiveCards(spacing: Space.sm) {
-                    ForEach(stranded) { bucket in
-                        BudgetRow(bucket: bucket, actual: totals[bucket.id] ?? 0)
-                    }
-                }
+                categoryRows(stranded)
             }
             .padding(.top, Space.xs)
         }
@@ -266,165 +223,115 @@ struct BudgetView: View {
     }
 }
 
-struct BudgetRow: View {
-    @EnvironmentObject var model: AppModel
+private struct BudgetRow: View {
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var moving = false
     let bucket: Bucket
     let actual: Double
+    let edit: () -> Void
 
-    @State private var moving = false
-
-    /// The limit is edited as text, not as a `Double` bound straight to the
-    /// field. A numeric binding only writes back when what's typed parses, so
-    /// an emptied box wrote nothing at all and then redrew from the limit still
-    /// in the model — clearing it and pressing return put the old number back,
-    /// and "no limit" was a state the row could show but never be given.
-    @State private var limitText = ""
-    @FocusState private var editingLimit: Bool
-
-    /// The limit box grows with the text inside it. At a fixed 52pt, "1300"
-    /// came out as "13…" at the accessibility sizes: a limit nobody could read.
-    @ScaledMetric(relativeTo: .footnote) private var limitWidth: CGFloat = 52
+    private var cap: Double { model.caps[bucket.id] ?? 0 }
+    private var over: Bool { cap > 0 && actual - cap >= 0.005 }
 
     var body: some View {
-        let cap = model.caps[bucket.id] ?? 0
-        let isOver = cap > 0 && actual > cap
-        let pct = cap > 0 ? min(100, actual / cap * 100) : 0
-
-        VStack(spacing: Space.xs) {
-            AdaptiveRow(spacing: Space.xs) {
-                icon
-                name
-            } figures: {
-                figures(isOver: isOver)
-            }
-
-            // No limit, no bar. A bar is a share of something, and with no
-            // limit there's nothing for it to be a share of — drawn full, as it
-            // was, it said "all used up" about a category with no ceiling.
-            //
-            // The fill stays the category's own colour even past the limit —
-            // "fill encodes identity" (DESIGN-NOTES §1), which the accessibility
-            // statement promises. Turned `Palette.over` instead, an overspent
-            // Fun bar came out the exact coral of Housing's. Being past the
-            // limit is said by the line underneath, in words and an icon.
-            if cap > 0 {
-                ProgressBar(pct: pct, fill: bucket.color, height: 7)
-            }
-
-            // The number people actually want: what's left, or how far past —
-            // and, when it's past, the one tap that fixes it. A verdict with no
-            // offered next move is just a scolding.
-            //
-            // At the accessibility sizes the button goes under the line: side by
-            // side, the two halves split the width and "Move money here" broke
-            // into "Mov" / "e" / "mon" / "ey".
-            let stacked = typeSize.prefersStackedLayout
-            let layout = stacked
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs))
-                : AnyLayout(HStackLayout(spacing: 4))
-            layout {
-                HStack(spacing: 4) {
-                    if cap <= 0 {
-                        Text("No limit set")
-                            .appFont(11.5).foregroundStyle(Palette.muted)
-                    } else if isOver {
-                        Image(systemName: "exclamationmark.circle.fill")
-                            .appFont(11, weight: .semibold)
-                            .foregroundStyle(Palette.overText)
-                            .accessibilityHidden(true)
-                        Text("\(Fmt.money(actual - cap)) past the limit")
-                            .appFont(11.5, weight: .semibold)
-                            .foregroundStyle(Palette.overText)
-                    } else {
-                        Text("\(Fmt.money(cap - actual)) left")
-                            .appFont(11.5, weight: .semibold)
-                            .foregroundStyle(Palette.sub)
-                    }
+        HStack(alignment: .top, spacing: 11) {
+            if !typeSize.prefersStackedLayout {
+                Button(action: edit) {
+                    CategoryTile(bucket: bucket, size: 58)
+                        .dynamicTypeSize(...DynamicTypeSize.large)
+                        .frame(width: 58, height: 58)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
-
-                if !stacked { Spacer(minLength: 4) }
-
-                if isOver, model.isCurrentMonth {
-                    Button { moving = true } label: {
-                        Label("Move money here", systemImage: "arrow.left.arrow.right")
-                            .appFont(11, weight: .semibold)
-                    }
-                    .inlineActionStyle()
-                    .accessibilityHint("Takes room from another category")
-                }
+                .buttonStyle(.plain)
+                .accessibilityHidden(true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 5) {
+                Button(action: edit) {
+                    VStack(alignment: .leading, spacing: 9) {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 6) {
+                                name
+                                Spacer(minLength: 0)
+                                amounts
+                            }
+                            VStack(alignment: .leading, spacing: 3) {
+                                name
+                                amounts
+                            }
+                        }
+                        if cap > 0 {
+                            HomeMeter(fraction: actual / cap, color: bucket.color, track: bucket.tint)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: cap > 0 ? .topLeading : .bottomLeading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Edit this spending limit")
+
+                status
+            }
         }
-        .padding(Space.md)
-        .card()
-        .sheet(isPresented: $moving) {
-            MoveMoneySheet(destination: bucket).environmentObject(model)
-        }
-        .onAppear { limitText = Self.limitField(cap) }
-        // The row keeps its identity when the limit changes underneath it —
-        // switching months, a move of money, a partner's edit arriving — so the
-        // text has to be re-seeded. Never while it's being typed in, though;
-        // that would overwrite the half-finished number under the cursor.
-        .onChange(of: cap) { _, new in
-            if !editingLimit { limitText = Self.limitField(new) }
-        }
+        .padding(.vertical, 10)
+        .foregroundStyle(HomeColors.ink)
+        .overlay(alignment: .bottom) { Divider() }
+        .sheet(isPresented: $moving) { MoveMoneySheet(destination: bucket) }
     }
 
-    private var icon: some View {
-        CategoryTile(bucket: bucket)
-    }
-
-    /// One line at the standard sizes; at the accessibility sizes a name like
-    /// "Food & Drink" beside its tile was cut to "Food & D…", so it may wrap.
     private var name: some View {
-        Text(bucket.label).appFont(14, weight: .medium)
-            .lineLimit(typeSize.prefersStackedLayout ? 3 : 1)
+        Text(bucket.label).font(.body.weight(.bold))
     }
 
-    /// What's gone, and the editable limit it's measured against.
-    private func figures(isOver: Bool) -> some View {
-        HStack(spacing: Space.xs) {
-            Text(Fmt.money(actual)).mono(13)
-                .foregroundStyle(isOver ? Palette.overText : Palette.text)
-            Text("of").appFont(11.5).foregroundStyle(Palette.muted)
-
-            HStack(spacing: 2) {
-                Text(Fmt.currencySymbol).mono(12, weight: .regular).foregroundStyle(Palette.muted)
-                TextField("0", text: $limitText)
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
-                    .appFont(13, weight: .semibold)
-                    .monospacedDigit()
-                    .frame(width: limitWidth)
-                    .focused($editingLimit)
-                    .accessibilityLabel("\(bucket.label) budget")
-                    .onSubmit(commitLimit)
-                    .onChange(of: editingLimit) { _, isEditing in
-                        if !isEditing { commitLimit() }
-                    }
+    private var amounts: some View {
+        HStack(spacing: 5) {
+            Text(Fmt.money(actual)).fontWeight(.bold)
+            if cap > 0 {
+                Text("of \(Fmt.money(cap))").foregroundStyle(HomeColors.secondary)
             }
-            .padding(.horizontal, Space.xs).padding(.vertical, 6)
-            .fieldBackground(radius: Radius.tile)
         }
+        .font(.body)
+        .contentTransition(.numericText())
+        .appAnimation(.easeInOut(duration: 0.35), value: actual)
     }
 
-    /// Writes what's in the box back as the limit.
-    ///
-    /// An empty field is taken at its word — 0, no limit. Text that isn't a
-    /// number at all is not: that's a fumbled paste, and wiping a real limit
-    /// over it would be a worse answer than putting the limit back.
-    private func commitLimit() {
-        let stored = model.caps[bucket.id] ?? 0
-        let value = Fmt.limit(from: limitText) ?? stored
-        if value != stored { model.setCap(bucket.id, to: value) }
-        limitText = Self.limitField(value)
-    }
-
-    /// No limit shows as an empty box against the "0" placeholder, so the row
-    /// reads as "nothing set here yet" rather than "budgeted zero".
-    private static func limitField(_ cap: Double) -> String {
-        cap > 0 ? Fmt.plain(cap) : ""
+    private var status: some View {
+        let stacked = typeSize >= .xxLarge
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                             : AnyLayout(HStackLayout(spacing: 4))
+        let delta = abs(cap - actual)
+        let value = delta >= 0.005 && delta < 1 ? Fmt.money2(delta) : Fmt.money(delta)
+        return layout {
+            if cap <= 0 {
+                Text("No limit set")
+            } else if over {
+                HStack(spacing: 5) {
+                    Image(systemName: "exclamationmark.circle.fill").accessibilityHidden(true)
+                    Text("\(value) over")
+                }
+                .foregroundStyle(Palette.overText)
+                .fontWeight(.bold)
+                if model.isCurrentMonth {
+                    if !stacked { Spacer(minLength: 0) }
+                    Button { moving = true } label: {
+                        Label("Move money", systemImage: "arrow.left.arrow.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(HomeColors.ink)
+                            .padding(.horizontal, 12).padding(.vertical, 5)
+                            .background(HomeColors.action.opacity(0.14), in: Capsule())
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.vertical, -9)
+                    .accessibilityHint("Moves room from another category to \(bucket.label)")
+                }
+            } else {
+                Text("\(value) left")
+            }
+        }
+        .font(.subheadline.weight(.medium))
+        .foregroundStyle(HomeColors.secondary)
     }
 }
 

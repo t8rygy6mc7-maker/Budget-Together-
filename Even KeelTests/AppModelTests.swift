@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import Testing
 @testable import Even_Keel
@@ -31,6 +32,119 @@ struct AppModelTests {
                        oneOff: Bool = false, on day: Date = Date()) {
         model.addEntry(place: place, amount: amount, bucket: bucket, memberID: me,
                        belowTheLine: oneOff, on: day)
+    }
+
+    @Test("The Log quill responds to saved entries and ignores reloads, deletes and undo")
+    func logEntryAnimation() throws {
+        var ids: [String] = []
+        let observation = model.entryAdded.sink { ids.append($0) }
+        defer { observation.cancel() }
+        spend(5)
+        let entry = try #require(model.month.entries.first)
+        model.reload()
+        model.delete(entry.id)
+        model.undo()
+        #expect(ids == [entry.id])
+        model.addEntry(place: "Pay", amount: 100, bucket: "salary", memberID: me, kind: .income)
+        #expect(ids.count == 2)
+        #expect(ids.last == model.month.entries.first(where: { $0.kind == .income })?.id)
+    }
+
+    @Test("Page turns follow the month direction and the paused clock is still")
+    func logbookTiming() {
+        let forward = LogbookMotion.turn(start: 10, forward: true)
+        let back = LogbookMotion.turn(start: 10, forward: false)
+        #expect(forward.page(at: 10) == 0)
+        #expect(back.page(at: 10) == 1)
+        #expect(forward.page(at: 11) == nil)
+        #expect(back.page(at: 0) == nil)
+        let writing = LogbookMotion.write(start: 10)
+        #expect(writing.stroke(at: 0) == nil)
+        #expect(writing.stroke(at: 10.5) != nil)
+        #expect(writing.stroke(at: 12) == nil)
+    }
+
+    @Test("Stats keeps spending, income and net aligned with the selected month")
+    func statsMonths() {
+        let previous = Calendar.current.date(byAdding: .month, value: -1, to: Date())!
+        spend(60, on: previous)
+        model.addEntry(place: "Pay", amount: 200, bucket: "salary", memberID: me, kind: .income)
+        spend(40)
+        #expect(model.history.count == 6)
+        #expect(model.history.last?.id == model.monthKey)
+        #expect(model.history.last?.spent == 40)
+        #expect(model.history.last?.earned == 200)
+        #expect(StatsHeader.netLabel(model.net) == "+" + Fmt.money(160))
+        model.stepMonth(-1)
+        #expect(model.history.last?.id == model.monthKey)
+        #expect(model.history.last?.spent == 60)
+        #expect(model.history.last?.earned == 0)
+        #expect(StatsHeader.netLabel(model.net) == Fmt.money(-60))
+    }
+
+    @Test("Stats preserves the sign of small net amounts and avoids negative zero")
+    func statsNetFormatting() {
+        #expect(StatsHeader.netLabel(0.25) == "+" + Fmt.money2(0.25))
+        #expect(StatsHeader.netLabel(-0.25) == Fmt.money2(-0.25))
+        #expect(StatsHeader.netLabel(-0.00001) == Fmt.money(0))
+        #expect(StatsHeader.netLabel(0) == Fmt.money(0))
+    }
+
+    // MARK: Home
+
+    @Test("Home distinguishes tracking, a remaining balance, and an overspend")
+    func homeAmounts() {
+        let previous = model.isSimplified
+        defer { model.isSimplified = previous }
+        model.isSimplified = false
+        spend(26)
+        let tracking = HomeBalance(model: model)
+        #expect(!tracking.hasPlan && !tracking.over)
+        #expect(tracking.amount == 26)
+        #expect(tracking.daily == nil)
+        model.setCap("food", to: 200)
+        spend(100, oneOff: true)
+        let planned = HomeBalance(model: model)
+        #expect(planned.amount == 174)
+        #expect(planned.daily == model.safeDaily)
+        #expect(planned.used == 0.13)
+        spend(174.25)
+        let over = HomeBalance(model: model)
+        #expect(over.amount == 0.25 && over.over)
+        #expect(over.used == 1 && over.daily == nil)
+        #expect(HomeInsight.overLimit(in: model)?.bucket.id == "food")
+        model.setCap("fun", to: 30)
+        model.moveBudget(from: "fun", to: "food", amount: 1)
+        #expect(HomeInsight.overLimit(in: model) == nil)
+    }
+
+    @Test("Home does not mix fixed costs into fun money or show a daily amount for past months")
+    func homeFunMoney() {
+        let previous = model.isSimplified
+        defer { model.isSimplified = previous }
+        model.isSimplified = true
+        #expect(!HomeBalance(model: model).fun)
+        model.setCap("housing", to: 1000)
+        model.setCap("food", to: 200)
+        spend(950, bucket: "housing")
+        spend(30)
+        let fun = HomeBalance(model: model)
+        #expect(fun.fun && fun.plan == 200 && fun.spent == 30)
+        #expect(fun.daily == model.funDaily)
+        #expect(fun.amount == 170)
+        model.stepMonth(-1)
+        model.setCap("food", to: 200)
+        #expect(HomeBalance(model: model).daily == nil)
+        #expect(HomeInsight.overLimit(in: model) == nil)
+    }
+
+    @Test("Home scenery follows local time, including midnight")
+    func homeLighting() {
+        #expect(HomeLight(hour: 0) == .moonlight)
+        #expect(HomeLight(hour: 5) == .sunrise)
+        #expect(HomeLight(hour: 11) == .day)
+        #expect(HomeLight(hour: 17) == .sunset)
+        #expect(HomeLight(hour: 20) == .moonlight)
     }
 
     // MARK: Plan
