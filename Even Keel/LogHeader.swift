@@ -11,6 +11,9 @@ struct LogHeader<Search: View, Filters: View>: View {
     let compact: Bool
     let isVisible: Bool
     let motion: LogbookMotion
+    /// Side safe areas (the status bar strip on an open iPhone Duo). A list row
+    /// can't extend into them on its own, so the painting is drawn out by hand.
+    var sides = EdgeInsets()
     @ViewBuilder var search: Search
     @ViewBuilder var filters: Filters
 
@@ -44,7 +47,7 @@ struct LogHeader<Search: View, Filters: View>: View {
                         topLeadingRadius: 30, topTrailingRadius: 30
                     ))
             }
-            .background(light.sea)
+            .background { light.sea.padding(.leading, -sides.leading).padding(.trailing, -sides.trailing) }
         }
         .sheet(isPresented: $showPeople) {
             PeopleSheet().morphs(from: "people", in: morph)
@@ -86,7 +89,9 @@ struct LogHeader<Search: View, Filters: View>: View {
         .readableColumn(1040)
         .background {
             CoastalScene(light: light, artHeight: height, subject: .logbook(width: dock, motion: motion),
-                         isVisible: isVisible && !showPeople)
+                         isVisible: isVisible && !showPeople, drawnOut: sides)
+                .padding(.leading, -sides.leading)
+                .padding(.trailing, -sides.trailing)
                 .appAnimation(.easeInOut(duration: 1.4), value: light)
         }
     }

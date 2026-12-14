@@ -39,6 +39,9 @@ struct CoastalScene: View {
     let artHeight: CGFloat
     let subject: Subject
     let isVisible: Bool
+    /// Side room a caller has already drawn the scene out into (a list row
+    /// can't use ignoresSafeArea), on top of what the scene finds itself.
+    var drawnOut = EdgeInsets()
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -88,9 +91,27 @@ struct CoastalScene: View {
         }
     }
 
+    // The painting runs under side safe areas (the status bar strip on an open
+    // iPhone Duo, the notch in landscape); the boat and the logbook keep clear.
+    // Inside a scroll view the proxy reports no insets, so compare the bounds
+    // the header was given with the bounds the painting extends to.
     var body: some View {
+        GeometryReader { bounds in
+            let safe = bounds.frame(in: .global)
+            painting(safe: safe)
+                .ignoresSafeArea(.container, edges: .horizontal)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func painting(safe: CGRect) -> some View {
         GeometryReader { proxy in
             let width = proxy.size.width
+            let full = proxy.frame(in: .global)
+            let edges = (leading: max(0, safe.minX - full.minX) + drawnOut.leading,
+                         trailing: max(0, full.maxX - safe.maxX) + drawnOut.trailing)
+            let inner = width - edges.leading - edges.trailing
             let moving = isVisible && !reduceMotion && phase == .active
             ZStack(alignment: .bottom) {
                 sky
@@ -124,11 +145,16 @@ struct CoastalScene: View {
                                     .rotationEffect(.degrees(1.65 * cos(swell)), anchor: .bottom)
                                     .offset(x: sin(swell * 0.5) * 2, y: sin(swell) * 3)
                                     .padding(.bottom, artHeight * 0.193)
-                                    .padding(.trailing, max(10, (width - 1000) / 2 + 24))
+                                    // The boat floats, so it keeps clear of a side status bar;
+                                    // the cliffs run to the edge as painted.
+                                    .padding(.trailing, max(10, (inner - 1000) / 2 + 24) + edges.trailing)
                                     .frame(maxWidth: .infinity, alignment: .trailing)
                             case .logbook(let dockWidth, let motion):
                                 Logbook(width: dockWidth, night: night, time: t, motion: motion)
                                     .padding(.bottom, artHeight * 0.155)
+                                    // The quill stands tall enough to reach a side
+                                    // status bar, so the pier ends short of it.
+                                    .padding(.trailing, edges.trailing)
                                     .frame(maxWidth: .infinity, alignment: .trailing)
                             case .telescope(let cliffWidth):
                                 StatsTelescope(width: cliffWidth, night: night, time: t)
@@ -159,8 +185,6 @@ struct CoastalScene: View {
             .frame(width: width, height: proxy.size.height, alignment: .bottom)
         }
         .clipped()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 

@@ -49,7 +49,7 @@ struct LogView: View {
             List {
                 LogHeader(width: frame.size.width, topInset: frame.safeAreaInsets.top,
                           compact: searching || isSearching, isVisible: headerVisible && model.tab == .log,
-                          motion: motion) {
+                          motion: motion, sides: frame.safeAreaInsets) {
                     searchBar
                 } filters: {
                     VStack(alignment: .leading, spacing: 10) {

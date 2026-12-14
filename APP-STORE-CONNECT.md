@@ -256,17 +256,26 @@ Required: **iPhone 6.9"** and **iPad 13"**. Up to 10 each; 5 or 6 is plenty.
 #### Screenshots (retaken 2026-12-14 after the coastal redesign, c6d95ed)
 In `marketing/app-store-screenshots/`, ready to drag in, in this order:
 
-| # | Screen | iPhone 6.9" (1320 × 2868) | iPad 13" (2064 × 2752) |
-|---|---|---|---|
-| 1 | Home: "running a bit warm", where the money went | `iphone-6.9/01-home.png` | `ipad-13/01-home.png` |
-| 2 | Add: $24.50 at a farmers market, "Say it instead" | `iphone-6.9/02-add.png` | `ipad-13/02-add.png` (panel beside Home) |
-| 3 | Budget: limits, Fun & Misc over with "Move money here" | `iphone-6.9/03-budget.png` | `ipad-13/03-budget.png` |
-| 4 | Stats: last 6 months, by category, who spent what | `iphone-6.9/04-stats.png` | `ipad-13/04-stats.png` |
-| 5 | Daily log: who spent what, notes | `iphone-6.9/05-log.png` | `ipad-13/05-log.png` |
-| 6 | Home in dark mode | `iphone-6.9/06-home-dark.png` | `ipad-13/06-home-dark.png` |
+| # | Screen | iPhone 6.3" (1206 × 2622) | iPhone 6.9" (1320 × 2868) | iPad 13" (2064 × 2752) |
+|---|---|---|---|---|
+| 1 | Home: "running a bit warm", where the money went | `iphone-6.3/01-home.png` | `iphone-6.9/01-home.png` | `ipad-13/01-home.png` |
+| 2 | Add: $24.50 at a farmers market, "Say it instead" | `iphone-6.3/02-add.png` | `iphone-6.9/02-add.png` | `ipad-13/02-add.png` (panel beside Home) |
+| 3 | Budget: limits, Fun & Misc over with "Move money here" | `iphone-6.3/03-budget.png` | `iphone-6.9/03-budget.png` | `ipad-13/03-budget.png` |
+| 4 | Stats: last 6 months, by category, who spent what | `iphone-6.3/04-stats.png` | `iphone-6.9/04-stats.png` | `ipad-13/04-stats.png` |
+| 5 | Daily log: who spent what, notes | `iphone-6.3/05-log.png` | `iphone-6.9/05-log.png` | `ipad-13/05-log.png` |
+| 6 | Home in dark mode | `iphone-6.3/06-home-dark.png` | `iphone-6.9/06-home-dark.png` | `ipad-13/06-home-dark.png` |
 
-Sample budget, light mode, English, 9:41 status bar. The sample-data banner is
+Sample budget, light mode, English, 1:41 PM status bar (the headers follow the
+time of day, so the clock matches "Good afternoon"). The sample-data banner is
 hidden with the Debug-only `-HideSampleBanner` launch argument (compiled out of
 release builds). People was left out: in the simulator it shows "Sharing needs
-iCloud". PNG, RGB, no transparency. In App Store Connect: the 6.9" iPhone and
-13" iPad slots; smaller sizes are scaled from these automatically.
+iCloud". PNG, RGB, no transparency. In App Store Connect (2026-12-14) the iPhone slot
+is "iPhone with Dynamic Island (medium display)", which only accepts 1206 × 2622
+or 1179 × 2556: use `iphone-6.3/`. The 6.9" files were rejected there ("File
+dimensions are invalid"); they can go in a 6.9" slot from Media Manager if wanted.
+iPad: the 13" slot.
+
+iPhone Duo (optional; adds a Duo badge): `iphone-duo/01-home.png` to `06-home-dark.png`, same six
+screens, open (inner) display in landscape, 2853 × 2007. Apple also accepts 2007 × 2853 for the
+inner display and 1398 × 2034 for the outer one. Capture with
+`xcrun simctl io <Duo> screenshot --display=3` (display 1 is the outer screen).
