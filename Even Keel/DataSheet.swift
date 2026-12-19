@@ -41,6 +41,7 @@ struct DataSheet: View {
              displayMode: .inline, surface: .sheet) {
             VStack(alignment: .leading, spacing: 0) {
                 promise
+                privacyPolicyLink
                 syncSection
                 lockSection
                 exportSection
@@ -51,6 +52,25 @@ struct DataSheet: View {
     }
 
     // MARK: Sections
+
+    private var privacyPolicyLink: some View {
+        Link(destination: URL(string: "https://t8rygy6mc7-maker.github.io/budget-together/privacy/")!) {
+            HStack(spacing: 12) {
+                Text("Privacy Policy")
+                    .appFont(14, weight: .semibold)
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.up.right.square")
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(Palette.teal)
+            .padding(.horizontal, Space.md)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .card()
+        .padding(.bottom, Space.lg)
+    }
 
     private var promise: some View {
         let footprint = model.dataFootprint
